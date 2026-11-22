@@ -37,6 +37,10 @@ func NewService(cfg *config.Config, db *gorm.DB, auditService *audit.Service, sh
 		return nil, fmt.Errorf("%w: %v", ErrBackupDirUnavailable, err)
 	}
 
+	if err := adoptChecksums(cfg.BackupDir); err != nil {
+		slog.Warn("failed to create checksums for existing backups", "error", err)
+	}
+
 	return &Service{
 		cfg:      cfg,
 		db:       db,
@@ -95,11 +99,17 @@ func (s *Service) List() ([]FileInfo, error) {
 			continue
 		}
 
-		files = append(files, FileInfo{
+		fileInfo := FileInfo{
 			Name:      entry.Name(),
 			Size:      info.Size(),
 			CreatedAt: info.ModTime(),
-		})
+		}
+
+		if sum, err := readChecksum(filepath.Join(s.cfg.BackupDir, entry.Name())); err == nil {
+			fileInfo.Checksum = sum
+		}
+
+		files = append(files, fileInfo)
 	}
 
 	sort.Slice(files, func(i, j int) bool {
@@ -128,6 +138,10 @@ func (s *Service) createLocked() (FileInfo, error) {
 		return FileInfo{}, err
 	}
 
+	if err := writeChecksum(path); err != nil {
+		return FileInfo{}, err
+	}
+
 	if err := s.applyRetentionLocked(); err != nil {
 		slog.Error("failed to prune old database backups", "error", err)
 	}
@@ -137,10 +151,16 @@ func (s *Service) createLocked() (FileInfo, error) {
 		return FileInfo{}, err
 	}
 
+	sum, err := readChecksum(path)
+	if err != nil {
+		sum = ""
+	}
+
 	return FileInfo{
 		Name:      name,
 		Size:      info.Size(),
 		CreatedAt: info.ModTime(),
+		Checksum:  sum,
 	}, nil
 }
 
@@ -166,6 +186,10 @@ func (s *Service) Delete(name string) error {
 		return err
 	}
 
+	if err := removeChecksum(path); err != nil {
+		return err
+	}
+
 	return nil
 }
 
@@ -187,6 +211,10 @@ func (s *Service) CreateTempFile() (*os.File, error) {
 func (s *Service) StageBackup(name string) (string, error) {
 	path, err := s.Path(name)
 	if err != nil {
+		return "", err
+	}
+
+	if err := verifyChecksum(path); err != nil {
 		return "", err
 	}
 
@@ -363,7 +391,12 @@ func (s *Service) applyRetentionLocked() error {
 	}
 
 	for i := s.cfg.BackupKeep; i < len(files); i++ {
-		if err := os.Remove(filepath.Join(s.cfg.BackupDir, files[i].Name)); err != nil && !os.IsNotExist(err) {
+		path := filepath.Join(s.cfg.BackupDir, files[i].Name)
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+
+		if err := removeChecksum(path); err != nil {
 			return err
 		}
 	}

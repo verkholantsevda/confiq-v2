@@ -28,6 +28,33 @@ func NewService(
 	}
 }
 
+func (s *Service) Verify(username, plainPassword, totpCode string) error {
+	user, err := s.users.GetByUsername(username)
+	if err != nil {
+		return err
+	}
+
+	if user == nil {
+		return ErrInvalidCredentials
+	}
+
+	if !password.CheckPassword(plainPassword, user.PasswordHash) {
+		return ErrInvalidCredentials
+	}
+
+	if s.users.CanUseTOTP(user) && user.TotpEnabled {
+		if totpCode == "" {
+			return ErrTOTPRequired
+		}
+
+		if !totp.Validate(user.TotpSecret, totpCode) {
+			return ErrInvalidTOTP
+		}
+	}
+
+	return nil
+}
+
 func (s *Service) Login(username, plainPassword string, totpCode string) (string, error) {
 
 	user, err := s.users.GetByUsername(username)

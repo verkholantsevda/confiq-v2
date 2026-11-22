@@ -20,6 +20,7 @@ export default {
     auth: {
         username: "Username",
         password: "Password",
+        totp: "Code from authenticator app",
         loginTitle: "Sign In",
         loginError: "Unable to sign in",
     },
@@ -111,6 +112,10 @@ export default {
             restoreTitle: "Database restore",
             restoreConfirm: "Restore the database from {name}?",
             restoreWarning: "The current database will be saved separately. The server will restart after the restore.",
+            stepUpTitle: "Confirm action",
+            stepUpDelete: "Confirm backup deletion by entering your password and authenticator code again.",
+            stepUpRestore: "Confirm database restore by entering your password and authenticator code again.",
+            stepUpFailed: "Invalid password or code.",
             resultTitle: "Restore",
             restoreSuccess: "The database has been restored. The server is restarting — refresh the page in a few seconds.",
             restoreFailed: "Failed to restore the database. Make sure you selected a valid backup file.",

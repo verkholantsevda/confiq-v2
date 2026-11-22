@@ -8,6 +8,11 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
+const (
+	stepUpPurpose = "step_up"
+	stepUpTTL     = 5 * time.Minute
+)
+
 type JWT struct {
 	secret []byte
 	expire time.Duration
@@ -38,6 +43,43 @@ func (j *JWT) GenerateToken(userID uint, username string, isAdmin bool, tokenVer
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
 	return token.SignedString(j.secret)
+}
+
+// GenerateStepUpToken выпускает короткоживущий токен, который подтверждает,
+// что пароль (и TOTP) были введены повторно незадолго до действия.
+func (j *JWT) GenerateStepUpToken(userID uint, username string, tokenVersion uint) (string, error) {
+	now := time.Now()
+
+	claims := identity.Claims{
+		UserID:       userID,
+		Username:     username,
+		TokenVersion: tokenVersion,
+		Purpose:      stepUpPurpose,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   username,
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(stepUpTTL)),
+		},
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+
+	return token.SignedString(j.secret)
+}
+
+// ValidateStepUpToken отличает step-up токен от обычного токена доступа:
+// последний не принимается как подтверждение чувствительного действия.
+func (j *JWT) ValidateStepUpToken(tokenString string) (*identity.Claims, error) {
+	claims, err := j.ParseToken(tokenString)
+	if err != nil {
+		return nil, err
+	}
+
+	if claims.Purpose != stepUpPurpose {
+		return nil, jwt.ErrTokenInvalidClaims
+	}
+
+	return claims, nil
 }
 
 func (j *JWT) ParseToken(tokenString string) (*identity.Claims, error) {

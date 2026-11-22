@@ -108,13 +108,16 @@ func main() {
 	configTypeHandler := configtypes.NewHandler(configTypeService)
 	configHandler := configs.NewHandler(configService)
 	authHandler := auth.NewHandler(authService, loginGuard, auditService)
+	stepUpHandler := auth.NewStepUpHandler(authService, jwtService, loginGuard, auditService)
+
 	auditHandler := audit.NewHandler(auditService)
 	backupHandler := backup.NewHandler(backupService)
 
 	authMiddleware := middleware.NewAuth(jwtService, userService)
+	stepUpMiddleware := middleware.RequireStepUp(jwtService)
 
 	// Router
-	r := router.New(userHandler, groupHandler, endpointHandler, configHandler, configTypeHandler, authHandler, auditHandler, backupHandler, authMiddleware)
+	r := router.New(userHandler, groupHandler, endpointHandler, configHandler, configTypeHandler, authHandler, auditHandler, backupHandler, authMiddleware, stepUpHandler, stepUpMiddleware)
 
 	server := &http.Server{
 		Addr:    fmt.Sprintf("%s:%s", cfg.Host, cfg.Port),

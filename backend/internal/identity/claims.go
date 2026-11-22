@@ -7,6 +7,7 @@ type Claims struct {
 	Username     string `json:"username"`
 	IsAdmin      bool   `json:"is_admin"`
 	TokenVersion uint   `json:"token_version"`
+	Purpose      string `json:"purpose,omitempty"`
 
 	jwt.RegisteredClaims
 }

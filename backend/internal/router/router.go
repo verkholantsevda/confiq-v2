@@ -19,7 +19,7 @@ import (
 	"github.com/go-chi/cors"
 )
 
-func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandler *endpoints.Handler, configHandler *configs.Handler, configTypeHandler *configtypes.Handler, authHandler *auth.Handler, auditHandler *audit.Handler, backupHandler *backup.Handler, authMiddleware *authmw.Auth) http.Handler {
+func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandler *endpoints.Handler, configHandler *configs.Handler, configTypeHandler *configtypes.Handler, authHandler *auth.Handler, auditHandler *audit.Handler, backupHandler *backup.Handler, authMiddleware *authmw.Auth, stepUpHandler *auth.StepUpHandler, stepUpMiddleware func(http.HandlerFunc) http.HandlerFunc) http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(chimiddleware.RequestID)
@@ -49,6 +49,7 @@ func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandl
 			"Authorization",
 			"Content-Type",
 			"X-CSRF-Token",
+			"X-Step-Up-Token",
 		},
 
 		ExposedHeaders: []string{
@@ -72,6 +73,8 @@ func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandl
 
 		r.Group(func(r chi.Router) {
 			r.Use(authMiddleware.Authenticated)
+
+			r.Post("/step-up", stepUpHandler.StepUp)
 
 			r.Route("/me", func(r chi.Router) {
 				r.Get("/", userHandler.Me)
@@ -108,9 +111,9 @@ func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandl
 					r.Get("/", backupHandler.List)
 					r.Post("/", backupHandler.Create)
 					r.Get("/{name}/download", backupHandler.Download)
-					r.Post("/{name}/restore", backupHandler.RestoreExisting)
-					r.Delete("/{name}", backupHandler.Delete)
-					r.Post("/restore", backupHandler.Restore)
+					r.Post("/{name}/restore", stepUpMiddleware(backupHandler.RestoreExisting))
+					r.Delete("/{name}", stepUpMiddleware(backupHandler.Delete))
+					r.Post("/restore", stepUpMiddleware(backupHandler.Restore))
 				})
 
 				r.Route("/users", func(r chi.Router) {

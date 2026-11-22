@@ -75,6 +75,67 @@
     />
 
     <Dialog
+        v-model:visible="showStepUpDialog"
+        modal
+        :header="t('pages.backups.stepUpTitle')"
+        :style="{ width: '460px' }"
+    >
+        <p>
+            {{ pendingAction === "delete"
+                ? t("pages.backups.stepUpDelete")
+                : t("pages.backups.stepUpRestore") }}
+        </p>
+        <div class="step-up-form">
+            <div class="field">
+                <label>{{ t("auth.username") }}</label>
+                <InputText
+                    v-model="stepUpForm.username"
+                    type="text"
+                    autocomplete="username"
+                    fluid
+                />
+            </div>
+            <div class="field">
+                <label>{{ t("auth.password") }}</label>
+                <InputText
+                    v-model="stepUpForm.password"
+                    type="password"
+                    autocomplete="current-password"
+                    fluid
+                />
+            </div>
+            <div
+                v-if="showTotp"
+                class="field"
+            >
+                <label>{{ t("auth.totp") }}</label>
+                <InputText
+                    v-model="stepUpForm.totpCode"
+                    type="text"
+                    maxlength="6"
+                    autocomplete="one-time-code"
+                    placeholder="123456"
+                    fluid
+                />
+            </div>
+            <p v-if="stepUpError" class="error">{{ stepUpError }}</p>
+        </div>
+        <template #footer>
+            <Button
+                :label="t('common.cancel')"
+                severity="secondary"
+                @click="showStepUpDialog = false"
+            />
+            <Button
+                :label="t('common.confirm')"
+                severity="primary"
+                :loading="stepUpLoading"
+                @click="doStepUp"
+            />
+        </template>
+    </Dialog>
+
+    <Dialog
         v-model:visible="showDeleteDialog"
         modal
         :header="t('pages.backups.deleteTitle')"
@@ -139,6 +200,7 @@ import { useI18n } from "vue-i18n";
 import Button from "primevue/button";
 import Column from "primevue/column";
 import Dialog from "primevue/dialog";
+import InputText from "primevue/inputtext";
 
 import PageHeader from "@/components/common/PageHeader.vue";
 import EntityTable from "@/components/common/EntityTable.vue";
@@ -148,7 +210,9 @@ import {
     downloadBackup,
     restoreBackup,
     restoreFromBackup,
+    stepUp,
 } from "@/api/backups";
+import { getTOTPStatus } from "@/api/totp";
 
 const { t } = useI18n({ useScope: "global" });
 
@@ -158,14 +222,35 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const pendingFile = ref<File | null>(null);
 const pendingName = ref<string | null>(null);
 const pendingRestoreName = ref<string | null>(null);
+const pendingAction = ref<string>("restore");
 const restoring = ref(false);
 
+const showStepUpDialog = ref(false);
 const showDeleteDialog = ref(false);
 const showRestoreDialog = ref(false);
 const showResultDialog = ref(false);
 const resultMessage = ref("");
 
-onMounted(load);
+const stepUpForm = ref({
+    username: "",
+    password: "",
+    totpCode: "",
+});
+const showTotp = ref(false);
+const stepUpLoading = ref(false);
+const stepUpError = ref("");
+
+onMounted(() => {
+    void load();
+
+    void getTOTPStatus()
+        .then((status) => {
+            showTotp.value = status.enabled;
+        })
+        .catch(() => {
+            showTotp.value = false;
+        });
+});
 
 function formatSize(bytes: number) {
     if (bytes < 1024) {
@@ -183,15 +268,22 @@ function download(name: string) {
     void downloadBackup(name);
 }
 
+function openStepUp(action: string) {
+    pendingAction.value = action;
+    stepUpForm.value = { username: "", password: "", totpCode: "" };
+    stepUpError.value = "";
+    showStepUpDialog.value = true;
+}
+
 function confirmDelete(name: string) {
     pendingName.value = name;
-    showDeleteDialog.value = true;
+    openStepUp("delete");
 }
 
 function confirmRestore(name: string) {
     pendingFile.value = null;
     pendingRestoreName.value = name;
-    showRestoreDialog.value = true;
+    openStepUp("restore");
 }
 
 async function doDelete() {
@@ -223,7 +315,32 @@ function onFileChange(event: Event) {
     pendingFile.value = file;
     pendingRestoreName.value = null;
     input.value = "";
-    showRestoreDialog.value = true;
+    openStepUp("restore");
+}
+
+async function doStepUp() {
+    stepUpLoading.value = true;
+    stepUpError.value = "";
+
+    try {
+        await stepUp({
+            username: stepUpForm.value.username,
+            password: stepUpForm.value.password,
+            totp_code: stepUpForm.value.totpCode,
+        });
+
+        if (pendingAction.value === "delete") {
+            showDeleteDialog.value = true;
+        } else {
+            showRestoreDialog.value = true;
+        }
+
+        showStepUpDialog.value = false;
+    } catch {
+        stepUpError.value = t("pages.backups.stepUpFailed");
+    } finally {
+        stepUpLoading.value = false;
+    }
 }
 
 async function doRestore() {
@@ -265,6 +382,22 @@ function reloadPage() {
 .restore-warning {
     margin-top: 0.75rem;
     color: var(--p-text-muted-color);
+}
+
+.step-up-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.step-up-form .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.step-up-form .error {
+    color: var(--p-red-500);
 }
 
 @media (max-width: 768px) {

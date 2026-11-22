@@ -147,7 +147,7 @@ func (h *Handler) RestoreExisting(w http.ResponseWriter, r *http.Request) {
 		switch err {
 		case ErrBackupNotFound:
 			httpx.NotFound(w, err.Error())
-		case ErrInvalidBackupName:
+		case ErrInvalidBackupName, ErrChecksumMismatch:
 			httpx.BadRequest(w, err.Error())
 		default:
 			httpx.InternalServerError(w, err)
