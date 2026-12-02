@@ -11,18 +11,20 @@ import (
 )
 
 type Service struct {
-	repo     *Repository
-	audit    *audit.Service
-	otpUser  bool
-	otpAdmin bool
+	repo              *Repository
+	audit             *audit.Service
+	otpUser           bool
+	otpAdmin          bool
+	passwordMinLength int
 }
 
 func NewService(repo *Repository, cfg *config.Config, auditService *audit.Service) *Service {
 	return &Service{
-		repo:     repo,
-		audit:    auditService,
-		otpUser:  cfg.OTPUserEnabled,
-		otpAdmin: cfg.OTPAdminEnabled,
+		repo:              repo,
+		audit:             auditService,
+		otpUser:           cfg.OTPUserEnabled,
+		otpAdmin:          cfg.OTPAdminEnabled,
+		passwordMinLength: cfg.PasswordMinLength,
 	}
 }
 
@@ -37,7 +39,7 @@ func (s *Service) CreateUser(actorID uint, req CreateUserRequest) (*User, error)
 		return nil, errors.New("user already exists")
 	}
 
-	hash, err := password.HashPassword(req.Password)
+	hash, err := password.HashPassword(req.Password, s.passwordMinLength)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +181,7 @@ func (s *Service) UpdateUser(actorID uint, id uint, req UpdateUserRequest) (*Use
 	revokeTokens := false
 
 	if req.Password != "" {
-		hash, err := password.HashPassword(req.Password)
+		hash, err := password.HashPassword(req.Password, s.passwordMinLength)
 		if err != nil {
 			return nil, err
 		}
@@ -227,8 +229,8 @@ func (s *Service) UpdateUser(actorID uint, id uint, req UpdateUserRequest) (*Use
 	return user, nil
 }
 
-func (s *Service) EnsureAdmin(username, passwordHash string) error {
-	if username == "" || passwordHash == "" {
+func (s *Service) EnsureAdmin(username, plainPassword string) error {
+	if username == "" || plainPassword == "" {
 		return nil
 	}
 
@@ -239,6 +241,11 @@ func (s *Service) EnsureAdmin(username, passwordHash string) error {
 
 	if user != nil {
 		return nil
+	}
+
+	passwordHash, err := password.HashPassword(plainPassword, s.passwordMinLength)
+	if err != nil {
+		return err
 	}
 
 	return s.repo.Create(&User{
@@ -266,7 +273,7 @@ func (s *Service) ChangePassword(actorID uint, id uint, currentPassword, newPass
 
 	}
 
-	hash, err := password.HashPassword(newPassword)
+	hash, err := password.HashPassword(newPassword, s.passwordMinLength)
 
 	if err != nil {
 		return err

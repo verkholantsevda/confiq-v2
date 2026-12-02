@@ -4,7 +4,7 @@
   <UserCreateDialog
     v-model:visible="dialogs.userCreate"
     :groups="groups"
-    @created="loadGroups"
+    @created="onUserCreated"
   />
   <GroupCreateDialog v-model:visible="dialogs.groupCreate" />
   <EndpointCreateDialog v-model:visible="dialogs.endpointCreate" />
@@ -29,6 +29,11 @@ const groups = ref<Group[]>([]);
 
 async function loadGroups() {
   groups.value = await getGroups();
+}
+
+function onUserCreated(credentials: { username: string; password: string }) {
+  dialogs.setCreatedUserCredentials(credentials);
+  void loadGroups();
 }
 
 onMounted(loadGroups);

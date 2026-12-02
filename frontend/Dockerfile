@@ -25,4 +25,4 @@ COPY public/config.json.template ./config.json.template
 
 EXPOSE 80
 
-CMD sh -c "envsubst '\$DONATE_YOOMONEY_URL \$DONATE_CLOUDTIP_URL' < config.json.template > dist/config.json && exec serve -s dist -l tcp://0.0.0.0:80"
+CMD sh -c "envsubst '\$APP_URL \$PASSWORD_MIN_LENGTH \$DONATE_YOOMONEY_URL \$DONATE_CLOUDTIP_URL' < config.json.template > dist/config.json && exec serve -s dist -l tcp://0.0.0.0:80"

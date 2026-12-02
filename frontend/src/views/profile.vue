@@ -170,7 +170,7 @@
                             />
 
                             <small class="hint">
-                                <label>{{ t("user.profile.password.new_hint") }}</label>
+                                <label>{{ t("user.profile.password.new_hint", { min: runtimeConfig.passwordMinLength }) }}</label>
                             </small>
                         </div>
 
@@ -293,6 +293,7 @@ import {
     normalizeAccent,
 } from "@/themes";
 import { useConfigsView } from "@/composables/useConfigsView";
+import { loadRuntimeConfig, useRuntimeConfig } from "@/composables/useRuntimeConfig";
 
 import { getMe, changePassword as changePasswordApi } from "@/api/me";
 import type { User } from "@/types/user";
@@ -306,6 +307,7 @@ import {
 const auth = useAuthStore();
 const theme = useThemeStore();
 const me = ref<User | null>(null);
+const runtimeConfig = useRuntimeConfig();
 const { t } = useI18n({
     useScope:"global"
 });
@@ -410,6 +412,7 @@ const form = reactive({
 const totpUri = computed(() => me.value && totpSecret.value ? `otpauth://totp/Confiq:${encodeURIComponent(me.value.username)}?secret=${totpSecret.value}&issuer=Confiq` : "");
 
 onMounted(async () => {
+    await loadRuntimeConfig();
     me.value = await getMe();
     await load();
 
@@ -433,13 +436,15 @@ function formatDate(value?: string) {
 
 async function changePassword() {
 
+    await loadRuntimeConfig();
+
     if (!form.currentPassword) {
         alert("Введите текущий пароль");
         return;
     }
 
-    if (form.newPassword.length < 3) {
-        alert("Пароль должен содержать минимум 3 символа");
+    if (Array.from(form.newPassword).length < runtimeConfig.value.passwordMinLength) {
+        alert(t("user.profile.password.too_short", { min: runtimeConfig.value.passwordMinLength }));
         return;
     }
 

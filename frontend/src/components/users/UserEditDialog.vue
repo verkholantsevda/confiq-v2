@@ -34,7 +34,7 @@
                     />
 
                     <small class="hint">
-                        <label>{{ t("dialog.users.password.description") }}</label>
+                        <label>{{ t("dialog.users.password.edit_description", { min: runtimeConfig.passwordMinLength }) }}</label>
                     </small>
                 </div>
 
@@ -182,6 +182,7 @@ import type { Group } from "@/types/group";
 import type { User, UpdateUserRequest } from "@/types/user";
 
 import { updateUser } from "@/api/users";
+import { loadRuntimeConfig, useRuntimeConfig } from "@/composables/useRuntimeConfig";
 
 const { t } = useI18n();
 
@@ -197,6 +198,9 @@ const emit = defineEmits<{
 }>();
 
 const saving = ref(false);
+const runtimeConfig = useRuntimeConfig();
+
+void loadRuntimeConfig();
 
 const form = reactive<UpdateUserRequest & { id: number }>({
     id: 0,
@@ -226,6 +230,13 @@ watch(
 
 async function save() {
     if (!form.id) return;
+
+    await loadRuntimeConfig();
+
+    if (form.password && Array.from(form.password).length < runtimeConfig.value.passwordMinLength) {
+        alert(t("dialog.users.password.too_short", { min: runtimeConfig.value.passwordMinLength }));
+        return;
+    }
 
     saving.value = true;
 

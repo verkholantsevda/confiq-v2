@@ -10,11 +10,13 @@ export default {
         noData: "Нет данных",
         created: "Создана",
         cancel: "Отмена",
+        delete: "Удалить",
         confirm: "Подтвердить",
         select_all: "Выбрать всё",
         deselect_all: "Снять выделение",
         create: "Создать",
         save: "Сохранить",
+        close: "Закрыть",
     },
 
     auth: {
@@ -46,6 +48,10 @@ export default {
         users: {
             description: "Управление пользователями",
             create: "Создать пользователя",
+            credentials_title: "Пользователь создан. Сохраните данные для передачи:",
+            credentials_url: "Адрес входа",
+            copy_credentials: "Копировать для Telegram",
+            credentials_copied: "Скопировано",
             username: "Пользователь",
             group: "Группа",
             role: "Роль",
@@ -156,8 +162,10 @@ export default {
             },
             password: {
                 value: "Пароль",
-                description: "Минимум 3 символа",
-                edit_description: "Оставьте пустым чтобы не менять пароль"
+                description: "Минимум {min} символов",
+                generate_password: "Сгенерировать надёжный пароль",
+                edit_description: "Оставьте пустым, чтобы не менять пароль. Новый пароль — минимум {min} символов",
+                too_short: "Пароль должен содержать минимум {min} символов"
             },
             group: {
                 value: "Группа",
@@ -184,7 +192,7 @@ export default {
             info2_hint: "По умолчанию: 5 конфигураций",
             info2_hint2: "Рекомендуется: 10–20 для активных пользователей",
             info2_hint3: "Максимум: 100 для доверенных пользователей",
-            message_delete: "Вы действительно уверены удалить пользователя?",
+            message_delete: "Вы действительно хотите удалить пользователя {username}?",
             cant_message_delete: "Это действие нельзя отменить"
         },
         endpoints: {
@@ -277,7 +285,8 @@ export default {
                 title: "Смена пароля",
                 current: "Текущий пароль",
                 new: "Новый пароль",
-                new_hint: "Минимум 3 символа",
+                new_hint: "Минимум {min} символов",
+                too_short: "Пароль должен содержать минимум {min} символов",
                 confirm: "Подтвердите пароль",
                 change: "Изменить пароль"
             },

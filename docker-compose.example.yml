@@ -16,6 +16,8 @@ services:
       - .env
     image: dverkholantsev/confiq-v2-frontend
     environment:
+      - APP_URL
+      - PASSWORD_MIN_LENGTH
       - DONATE_YOOMONEY_URL
       - DONATE_CLOUDTIP_URL
     container_name: confiq-frontend

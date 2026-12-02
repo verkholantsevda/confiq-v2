@@ -10,13 +10,14 @@ import (
 )
 
 type Config struct {
-	AppName       string
-	AppVersion    string
-	AppEnv        string
-	AdminUsername string
-	AdminPassword string
-	Host          string
-	Port          string
+	AppName           string
+	AppVersion        string
+	AppEnv            string
+	AdminUsername     string
+	AdminPassword     string
+	PasswordMinLength int
+	Host              string
+	Port              string
 
 	DatabasePath string
 
@@ -64,14 +65,20 @@ func Load() (*Config, error) {
 		backupKeep = 7
 	}
 
+	passwordMinLength, err := strconv.Atoi(getEnv("PASSWORD_MIN_LENGTH", "10"))
+	if err != nil || passwordMinLength < 1 || passwordMinLength > 72 {
+		return nil, fmt.Errorf("PASSWORD_MIN_LENGTH must be between 1 and 72")
+	}
+
 	cfg := &Config{
-		AppName:       getEnv("APP_NAME", "Confiq"),
-		AppVersion:    getEnv("APP_VERSION", "0.1.0"),
-		AppEnv:        getEnv("APP_ENV", "development"),
-		AdminUsername: getEnv("ADMIN_USERNAME", "admin"),
-		AdminPassword: getEnv("ADMIN_PASSWORD", "admin"),
-		Host:          getEnv("HOST", "0.0.0.0"),
-		Port:          getEnv("PORT", "8080"),
+		AppName:           getEnv("APP_NAME", "Confiq"),
+		AppVersion:        getEnv("APP_VERSION", "0.1.0"),
+		AppEnv:            getEnv("APP_ENV", "development"),
+		AdminUsername:     getEnv("ADMIN_USERNAME", "admin"),
+		AdminPassword:     getEnv("ADMIN_PASSWORD", "change-me-please"),
+		PasswordMinLength: passwordMinLength,
+		Host:              getEnv("HOST", "0.0.0.0"),
+		Port:              getEnv("PORT", "8080"),
 
 		DatabasePath: getEnv("DATABASE_PATH", "data/confiq.db"),
 

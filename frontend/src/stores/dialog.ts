@@ -6,9 +6,16 @@ export const useDialogsStore = defineStore("dialogs", {
     endpointCreate: false,
     groupCreate: false,
     configCreate: false,
+    createdUserCredentials: null as { username: string; password: string } | null,
   }),
 
   actions: {
+    setCreatedUserCredentials(credentials: { username: string; password: string }) {
+      this.createdUserCredentials = credentials;
+    },
+    clearCreatedUserCredentials() {
+      this.createdUserCredentials = null;
+    },
     openUserCreate() {
       this.userCreate = true;
     },

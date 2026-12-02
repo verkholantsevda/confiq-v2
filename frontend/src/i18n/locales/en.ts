@@ -9,12 +9,14 @@ export default {
         actions: "Actions",
         noData: "No data",
         cancel: "Cancel",
+        delete: "Delete",
         confirm: "Confirm",
         select_all: "Select all",
         deselect_all: "Deselect all",
         create: "Create",
         created: "Created",
         save: "Save",
+        close: "Close",
     },
 
     auth: {
@@ -47,6 +49,10 @@ export default {
         users: {
             description: "Manage users",
             create: "Create user",
+            credentials_title: "User created. Save these credentials to share:",
+            credentials_url: "Sign-in address",
+            copy_credentials: "Copy for Telegram",
+            credentials_copied: "Copied",
             username: "Username",
             group: "Group",
             role: "Role",
@@ -144,7 +150,10 @@ export default {
             },
             password: {
                 value: "Password",
-                description: "Min 3 symbols"
+                description: "At least {min} characters",
+                generate_password: "Generate a strong password",
+                edit_description: "Leave blank to keep current password. New password: at least {min} characters",
+                too_short: "Password must contain at least {min} characters"
             },
             group: {
                 value: "Group",
@@ -171,8 +180,8 @@ export default {
             info2_hint: "Default: 5 configurations",
             info2_hint2: "Recommended: 10-20 for active users",
             info2_hint3: "Max: 100 for trusted users",
-            message_delete: "Are you sure delete user",
-            cant_message_delete: "This action can't cancel"       
+            message_delete: "Are you sure you want to delete user {username}?",
+            cant_message_delete: "This action cannot be undone."
         },
         endpoints: {
             name: "Name",
@@ -267,7 +276,8 @@ export default {
                 title: "Change password",
                 current: "Current password",
                 new: "New password",
-                new_hint: "Minimum 3 symbols",
+                new_hint: "At least {min} characters",
+                too_short: "Password must contain at least {min} characters",
                 confirm: "Confirm password",
                 change: "Change password"
             },

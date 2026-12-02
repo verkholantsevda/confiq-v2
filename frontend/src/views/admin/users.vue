@@ -5,6 +5,11 @@
         :button-label="t('pages.users.create')"
         @create="createUser"
     />
+    <UserCredentialsBanner
+        v-if="newUserCredentials"
+        :credentials="newUserCredentials"
+        @close="newUserCredentials = null"
+    />
     <div class="table-wrapper">
         <EntityTable
             :value="users"
@@ -52,7 +57,7 @@
     <UserCreateDialog
         v-model:visible="showCreateDialog"
         :groups="groups"
-        @created="load"
+        @created="onUserCreated"
     />
 
     <UserEditDialog
@@ -83,6 +88,7 @@ import EntityTable from '@/components/common/EntityTable.vue';
 import { useUsersGroups } from '@/composables/useUsersGroups';
 
 import UserCreateDialog from '@/components/users/UserCreateDialog.vue';
+import UserCredentialsBanner from '@/components/users/UserCredentialsBanner.vue';
 import UserEditDialog from '@/components/users/UserEditDialog.vue';
 import UserDeleteDialog from '@/components/users/UserDeleteDialog.vue';
 import type { User } from '@/types/user';
@@ -98,6 +104,7 @@ const showCreateDialog = ref(false);
 const showEditDialog = ref(false);
 const showDeleteDialog = ref(false);
 const selectedUser = ref<User | null>(null);
+const newUserCredentials = ref<{ username: string; password: string } | null>(null);
 
 const groups = ref<Group[]>([]);
 
@@ -105,6 +112,11 @@ onMounted(async () => {
     await load();
     groups.value = await getGroups();
 });
+
+function onUserCreated(credentials: { username: string; password: string }) {
+    void load();
+    newUserCredentials.value = credentials;
+}
 
 function createUser() {
     showCreateDialog.value = true;

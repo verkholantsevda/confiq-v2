@@ -10,6 +10,11 @@
             <AppTopbar />
 
             <div class="content">
+                <UserCredentialsBanner
+                    v-if="dialogs.createdUserCredentials"
+                    :credentials="dialogs.createdUserCredentials"
+                    @close="dialogs.clearCreatedUserCredentials()"
+                />
                 <RouterView />
                 <AppDialogs />
             </div>
@@ -24,11 +29,14 @@ import { RouterView } from "vue-router";
 import AppSidebar from "@/components/layout/AppSidebar.vue";
 import AppTopbar from "@/components/layout/AppTopbar.vue";
 import AppDialogs from "@/components/layout/AppDialogs.vue";
+import UserCredentialsBanner from "@/components/users/UserCredentialsBanner.vue";
 
 import Drawer from "primevue/drawer";
 import { useLayoutStore } from "@/stores/layout";
+import { useDialogsStore } from "@/stores/dialog";
 
 const layout = useLayoutStore();
+const dialogs = useDialogsStore();
 </script>
 
 <style scoped>

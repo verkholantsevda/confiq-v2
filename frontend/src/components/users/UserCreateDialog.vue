@@ -33,15 +33,26 @@
                 <div class="field">
                     <label>{{ t("dialog.users.password.value") }}</label>
 
-                    <Password
-                        v-model="form.password"
-                        toggleMask
-                        :feedback="false"
-                        fluid
-                    />
+                    <div class="password-control">
+                        <Password
+                            v-model="form.password"
+                            toggleMask
+                            :feedback="false"
+                            fluid
+                        />
+                        <Button
+                            type="button"
+                            icon="pi pi-refresh"
+                            severity="secondary"
+                            outlined
+                            :aria-label="t('dialog.users.generate_password')"
+                            :title="t('dialog.users.generate_password')"
+                            @click="form.password = generatePassword()"
+                        />
+                    </div>
 
                     <small class="hint">
-                        <label>{{ t("dialog.users.password.description") }}</label>
+                        <label>{{ t("dialog.users.password.description", { min: runtimeConfig.passwordMinLength }) }}</label>
                     </small>
                 </div>
 
@@ -168,7 +179,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import Dialog from "primevue/dialog";
@@ -183,6 +194,7 @@ import Card from "primevue/card";
 
 import type { Group } from "@/types/group";
 import { createUser } from "@/api/users";
+import { loadRuntimeConfig, useRuntimeConfig } from "@/composables/useRuntimeConfig";
 
 const { t } = useI18n();
 
@@ -193,10 +205,29 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     (e: "update:visible", value: boolean): void;
-    (e: "created"): void;
+    (e: "created", credentials: { username: string; password: string }): void;
 }>();
 
 const saving = ref(false);
+const runtimeConfig = useRuntimeConfig();
+
+const passwordAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?-_";
+
+function randomIndex(max: number) {
+    const limit = Math.floor(256 / max) * max;
+    const bytes = new Uint8Array(1);
+
+    do {
+        crypto.getRandomValues(bytes);
+    } while (bytes[0] >= limit);
+
+    return bytes[0] % max;
+}
+
+function generatePassword() {
+    const length = Math.max(24, runtimeConfig.value.passwordMinLength);
+    return Array.from({ length }, () => passwordAlphabet[randomIndex(passwordAlphabet.length)]).join("");
+}
 
 const groupOptions = computed(() => [
     {
@@ -208,10 +239,15 @@ const groupOptions = computed(() => [
 
 const form = reactive({
     username: "",
-    password: "",
+    password: generatePassword(),
     config_limit: 5,
     group_id: null as number | null,
     is_admin: false,
+});
+
+onMounted(async () => {
+    await loadRuntimeConfig();
+    form.password = generatePassword();
 });
 
 async function create() {
@@ -219,6 +255,14 @@ async function create() {
     saving.value = true;
 
     try {
+        await loadRuntimeConfig();
+
+        if (Array.from(form.password).length < runtimeConfig.value.passwordMinLength) {
+            alert(t("dialog.users.password.too_short", { min: runtimeConfig.value.passwordMinLength }));
+            return;
+        }
+
+        const credentials = { username: form.username, password: form.password };
 
         await createUser({
             username: form.username,
@@ -229,12 +273,12 @@ async function create() {
         });
 
         form.username = "";
-        form.password = "";
+        form.password = generatePassword();
         form.config_limit = 5;
         form.group_id = null;
         form.is_admin = false;
 
-        emit("created");
+        emit("created", credentials);
         emit("update:visible", false);
 
     } finally {
@@ -263,6 +307,16 @@ async function create() {
     display: flex;
     flex-direction: column;
     gap: .5rem;
+}
+
+.password-control {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.password-control :deep(.p-password) {
+    flex: 1;
 }
 
 .field label {

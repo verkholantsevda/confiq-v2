@@ -18,7 +18,6 @@ import (
 	"confiq/internal/groups"
 	"confiq/internal/logger"
 	"confiq/internal/middleware"
-	"confiq/internal/password"
 	"confiq/internal/ratelimit"
 	"confiq/internal/router"
 	"confiq/internal/users"
@@ -87,13 +86,7 @@ func main() {
 		generator,
 		auditService,
 	)
-	hash, err := password.HashPassword(cfg.AdminPassword)
-	if err != nil {
-		slog.Error("failed to hash admin password", "error", err)
-		return
-	}
-
-	if err := userService.EnsureAdmin(cfg.AdminUsername, hash); err != nil {
+	if err := userService.EnsureAdmin(cfg.AdminUsername, cfg.AdminPassword); err != nil {
 		slog.Error("failed to ensure admin user", "error", err)
 		return
 	}

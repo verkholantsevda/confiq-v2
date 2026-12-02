@@ -11,26 +11,25 @@
 
             <div class="message">
                 <p>
-                    {{ t("users.message_delete") }}
-                    <strong>{{ user?.username }}</strong>?
+                    {{ t("dialog.users.message_delete", { username: user?.username ?? "" }) }}
                 </p>
 
                 <small>
-                    {{ t("users.cant_message_delete") }}
+                    {{ t("dialog.users.cant_message_delete") }}
                 </small>
             </div>
         </div>
 
         <template #footer>
             <Button
-                label="Отмена"
+                :label="t('common.cancel')"
                 severity="secondary"
                 outlined
                 @click="emit('update:visible', false)"
             />
 
             <Button
-                label="Удалить"
+                :label="t('common.delete')"
                 icon="pi pi-trash"
                 severity="danger"
                 :loading="deleting"

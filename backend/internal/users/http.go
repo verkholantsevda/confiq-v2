@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"confiq/internal/httpx"
+	"confiq/internal/password"
 )
 
 func handleError(w http.ResponseWriter, err error) {
@@ -16,6 +17,9 @@ func handleError(w http.ResponseWriter, err error) {
 		httpx.NotFound(w, err.Error())
 
 	case errors.Is(err, ErrInvalidUserID):
+		httpx.BadRequest(w, err.Error())
+
+	case errors.Is(err, password.ErrPasswordTooShort), errors.Is(err, password.ErrPasswordTooLong):
 		httpx.BadRequest(w, err.Error())
 
 	default:
