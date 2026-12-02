@@ -3,6 +3,7 @@ package users
 import (
 	"confiq/internal/audit"
 	"confiq/internal/config"
+	"confiq/internal/groups"
 	"confiq/internal/logger"
 	"confiq/internal/password"
 	"confiq/internal/totp"
@@ -12,15 +13,17 @@ import (
 
 type Service struct {
 	repo              *Repository
+	groupRepo         *groups.Repository
 	audit             *audit.Service
 	otpUser           bool
 	otpAdmin          bool
 	passwordMinLength int
 }
 
-func NewService(repo *Repository, cfg *config.Config, auditService *audit.Service) *Service {
+func NewService(repo *Repository, groupRepo *groups.Repository, cfg *config.Config, auditService *audit.Service) *Service {
 	return &Service{
 		repo:              repo,
+		groupRepo:         groupRepo,
 		audit:             auditService,
 		otpUser:           cfg.OTPUserEnabled,
 		otpAdmin:          cfg.OTPAdminEnabled,
@@ -37,6 +40,25 @@ func (s *Service) CreateUser(actorID uint, req CreateUserRequest) (*User, error)
 
 	if existing != nil {
 		return nil, errors.New("user already exists")
+	}
+
+	if req.GroupID == nil {
+		defaultGroup, err := s.groupRepo.GetByName(groups.DefaultGroupName)
+		if err != nil {
+			return nil, err
+		}
+		if defaultGroup == nil {
+			return nil, ErrDefaultGroupNotFound
+		}
+		req.GroupID = &defaultGroup.ID
+	} else {
+		selectedGroup, err := s.groupRepo.GetByID(*req.GroupID)
+		if err != nil {
+			return nil, err
+		}
+		if selectedGroup == nil {
+			return nil, groups.ErrGroupNotFound
+		}
 	}
 
 	hash, err := password.HashPassword(req.Password, s.passwordMinLength)

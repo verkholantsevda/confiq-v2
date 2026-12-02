@@ -69,7 +69,7 @@ func main() {
 	backupService.StartScheduler(context.Background())
 
 	// Services
-	userService := users.NewService(userRepo, cfg, auditService)
+	userService := users.NewService(userRepo, groupRepo, cfg, auditService)
 	groupService := groups.NewService(
 		groupRepo,
 		endpointRepo,

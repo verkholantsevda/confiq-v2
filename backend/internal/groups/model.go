@@ -5,6 +5,8 @@ import (
 	"time"
 )
 
+const DefaultGroupName = "Default"
+
 type Group struct {
 	ID          uint   `gorm:"primaryKey"`
 	Name        string `gorm:"size:100;uniqueIndex;not null"`

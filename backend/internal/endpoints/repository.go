@@ -125,9 +125,14 @@ func (r *Repository) ListForUser(userID uint) ([]Endpoint, error) {
 
 	err := r.db.
 		Table("endpoints").
-		Joins("JOIN group_endpoints ge ON ge.endpoint_id = endpoints.id").
-		Joins("JOIN users u ON u.group_id = ge.group_id").
-		Where("u.id = ?", userID).
+		Where(`NOT EXISTS (
+			SELECT 1 FROM group_endpoints ge_any
+			WHERE ge_any.endpoint_id = endpoints.id
+		) OR EXISTS (
+			SELECT 1 FROM group_endpoints ge
+			JOIN users u ON u.group_id = ge.group_id
+			WHERE ge.endpoint_id = endpoints.id AND u.id = ?
+		)`, userID).
 		Order("endpoints.id").
 		Find(&endpoints).Error
 
@@ -150,12 +155,21 @@ func (r *Repository) ListConfigTypes(endpointID uint) ([]configtypes.ConfigType,
 func (r *Repository) ValidateUserEndpoint(userID, endpointID uint) error {
 	var count int64
 
-	err := r.db.
-		Table("group_endpoints").
-		Joins("JOIN users u ON u.group_id = group_endpoints.group_id").
-		Where("u.id = ?", userID).
-		Where("group_endpoints.endpoint_id = ?", endpointID).
-		Count(&count).Error
+	err := r.db.Raw(`
+		SELECT COUNT(*)
+		FROM endpoints e
+		WHERE e.id = ?
+		AND (
+			NOT EXISTS (
+				SELECT 1 FROM group_endpoints ge_any
+				WHERE ge_any.endpoint_id = e.id
+			)
+			OR EXISTS (
+				SELECT 1 FROM group_endpoints ge
+				JOIN users u ON u.group_id = ge.group_id
+				WHERE ge.endpoint_id = e.id AND u.id = ?
+			)
+		)`, endpointID, userID).Scan(&count).Error
 
 	if err != nil {
 		return err

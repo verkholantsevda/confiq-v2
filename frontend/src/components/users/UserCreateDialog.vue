@@ -80,6 +80,7 @@
                         :options="groupOptions"
                         optionLabel="name"
                         optionValue="id"
+                        :disabled="groupOptions.length === 0"
                         fluid
                     />
 
@@ -179,7 +180,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import Dialog from "primevue/dialog";
@@ -229,25 +230,31 @@ function generatePassword() {
     return Array.from({ length }, () => passwordAlphabet[randomIndex(passwordAlphabet.length)]).join("");
 }
 
-const groupOptions = computed(() => [
-    {
-        id: null,
-        name: "-- Без группы --",
-    },
-    ...props.groups,
-]);
+const groupOptions = computed(() => props.groups);
+
+function defaultGroupID() {
+    return props.groups.find((group) => group.name.toLowerCase() === "default")?.id ?? null;
+}
 
 const form = reactive({
     username: "",
     password: generatePassword(),
     config_limit: 5,
-    group_id: null as number | null,
+    group_id: defaultGroupID(),
     is_admin: false,
 });
+
+watch(
+    () => props.groups,
+    () => {
+        if (form.group_id === null) form.group_id = defaultGroupID();
+    },
+);
 
 onMounted(async () => {
     await loadRuntimeConfig();
     form.password = generatePassword();
+    form.group_id ??= defaultGroupID();
 });
 
 async function create() {
@@ -259,6 +266,12 @@ async function create() {
 
         if (Array.from(form.password).length < runtimeConfig.value.passwordMinLength) {
             alert(t("dialog.users.password.too_short", { min: runtimeConfig.value.passwordMinLength }));
+            return;
+        }
+
+        form.group_id ??= defaultGroupID();
+        if (form.group_id === null) {
+            alert(t("dialog.users.group.default_missing"));
             return;
         }
 
@@ -275,7 +288,7 @@ async function create() {
         form.username = "";
         form.password = generatePassword();
         form.config_limit = 5;
-        form.group_id = null;
+        form.group_id = defaultGroupID();
         form.is_admin = false;
 
         emit("created", credentials);

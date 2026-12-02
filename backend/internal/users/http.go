@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 
+	"confiq/internal/groups"
 	"confiq/internal/httpx"
 	"confiq/internal/password"
 )
@@ -17,6 +18,9 @@ func handleError(w http.ResponseWriter, err error) {
 		httpx.NotFound(w, err.Error())
 
 	case errors.Is(err, ErrInvalidUserID):
+		httpx.BadRequest(w, err.Error())
+
+	case errors.Is(err, groups.ErrGroupNotFound):
 		httpx.BadRequest(w, err.Error())
 
 	case errors.Is(err, password.ErrPasswordTooShort), errors.Is(err, password.ErrPasswordTooLong):

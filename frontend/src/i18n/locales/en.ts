@@ -157,7 +157,8 @@ export default {
             },
             group: {
                 value: "Group",
-                description: "The group identifies available connection points for users"
+                description: "The group identifies available connection points for users",
+                default_missing: "The Default group was not found. Check the group settings."
             },
             role: "Role",
             configs: "Configurations",
