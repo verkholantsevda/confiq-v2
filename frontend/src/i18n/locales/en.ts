@@ -77,6 +77,7 @@ export default {
         groups: {
             description: "Manage groups",
             create: "Create group",
+            default_protected: "The system Default group cannot be renamed or deleted",
             name: "Name group",
             groups_descriptions: "Description",
             users: "User",

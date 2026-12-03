@@ -91,6 +91,7 @@ export default {
         groups: {
             description: "Управление группами",
             create: "Создать группу",
+            default_protected: "Системную группу Default нельзя переименовать или удалить",
             name: "Название группы",
             groups_descriptions: "Описание",
             users: "Пользователи",

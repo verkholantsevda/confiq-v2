@@ -19,9 +19,24 @@
         <Column field="endpoints_count" :header="t('pages.groups.endpoints')" sortable />
         <Column field="created_at" :header="t('common.created')" sortable />
         <Column :header="t('common.actions')" style="width:120px">
-            <template #body="{ data }">
-                <Button icon="pi pi-pencil" text rounded @click="editGroup(data)" />
-                <Button icon="pi pi-trash" severity="danger" text rounded @click="deleteGroup(data)" />
+                <template #body="{ data }">
+                    <Button
+                        icon="pi pi-pencil"
+                        text
+                        rounded
+                        :disabled="isDefaultGroup(data)"
+                        :title="isDefaultGroup(data) ? t('pages.groups.default_protected') : undefined"
+                        @click="editGroup(data)"
+                    />
+                    <Button
+                        icon="pi pi-trash"
+                        severity="danger"
+                        text
+                        rounded
+                        :disabled="isDefaultGroup(data)"
+                        :title="isDefaultGroup(data) ? t('pages.groups.default_protected') : undefined"
+                        @click="deleteGroup(data)"
+                    />
             </template>
         </Column>
     </EntityTable>
@@ -77,13 +92,19 @@ function createGroup() {
 }
 
 function editGroup(group: Group) {
+    if (isDefaultGroup(group)) return;
     console.log(group);
     selectedGroup.value = { ...group };
     showEditDialog.value = true;
 }
 
 function deleteGroup(group: Group) {
+    if (isDefaultGroup(group)) return;
     selectedGroup.value = group;
     showDeleteDialog.value = true;
+}
+
+function isDefaultGroup(group: Group) {
+    return group.name.trim().toLowerCase() === 'default';
 }
 </script>

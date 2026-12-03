@@ -12,6 +12,9 @@ func handleError(w http.ResponseWriter, err error) {
 	case errors.Is(err, ErrGroupAlreadyExists):
 		httpx.BadRequest(w, err.Error())
 
+	case errors.Is(err, ErrDefaultGroupProtected):
+		httpx.Error(w, http.StatusConflict, err.Error())
+
 	case errors.Is(err, ErrGroupNotFound):
 		httpx.NotFound(w, err.Error())
 

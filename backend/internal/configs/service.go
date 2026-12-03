@@ -18,7 +18,12 @@ type Service struct {
 	users       *users.Repository
 	endpoints   *endpoints.Repository
 	configTypes *configtypes.Repository
-	generator   *warp.Generator
+	generator   ConfigGenerator
+}
+
+type ConfigGenerator interface {
+	Generate(warp.GenerateRequest) (*warp.Config, error)
+	DeleteDevice(deviceID, token string) error
 }
 
 func NewService(
@@ -26,7 +31,7 @@ func NewService(
 	users *users.Repository,
 	endpoints *endpoints.Repository,
 	configTypes *configtypes.Repository,
-	generator *warp.Generator,
+	generator ConfigGenerator,
 	auditService *audit.Service,
 ) *Service {
 	return &Service{

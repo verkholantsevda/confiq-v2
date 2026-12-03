@@ -5,6 +5,7 @@ import (
 	"confiq/internal/endpoints"
 	"errors"
 	"log/slog"
+	"strings"
 
 	"gorm.io/gorm"
 )
@@ -41,6 +42,9 @@ func (s *Service) GetByID(id uint) (*Group, error) {
 }
 
 func (s *Service) Create(actorID uint, req CreateGroupRequest) (*Group, error) {
+	if isDefaultGroupName(req.Name) {
+		return nil, ErrDefaultGroupProtected
+	}
 
 	existing, err := s.repo.GetByName(req.Name)
 	if err != nil {
@@ -95,6 +99,16 @@ func (s *Service) Update(actorID uint, id uint, req UpdateGroupRequest) (*Group,
 		}
 
 		return nil, err
+	}
+	if group == nil {
+		return nil, ErrGroupNotFound
+	}
+
+	if isDefaultGroupName(group.Name) && req.Name != group.Name {
+		return nil, ErrDefaultGroupProtected
+	}
+	if !isDefaultGroupName(group.Name) && isDefaultGroupName(req.Name) {
+		return nil, ErrDefaultGroupProtected
 	}
 
 	// Если меняется имя — проверяем уникальность
@@ -152,6 +166,12 @@ func (s *Service) Delete(actorID uint, id uint) error {
 
 		return err
 	}
+	if group == nil {
+		return ErrGroupNotFound
+	}
+	if isDefaultGroupName(group.Name) {
+		return ErrDefaultGroupProtected
+	}
 
 	if err := s.repo.Delete(group.ID); err != nil {
 		return err
@@ -168,4 +188,8 @@ func (s *Service) Delete(actorID uint, id uint) error {
 	}
 
 	return nil
+}
+
+func isDefaultGroupName(name string) bool {
+	return strings.EqualFold(strings.TrimSpace(name), DefaultGroupName)
 }
