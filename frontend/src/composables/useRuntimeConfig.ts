@@ -2,11 +2,13 @@ import { ref } from 'vue';
 
 export interface RuntimeConfig {
     appUrl: string;
+    appVersion: string;
     passwordMinLength: number;
 }
 
 const runtimeConfig = ref<RuntimeConfig>({
     appUrl: '',
+    appVersion: '0.1.1',
     passwordMinLength: 10,
 });
 
@@ -27,6 +29,7 @@ export function loadRuntimeConfig() {
 
                 runtimeConfig.value = {
                     appUrl: config.appUrl ?? '',
+                    appVersion: config.appVersion || '0.1.1',
                     passwordMinLength: Number.isInteger(minLength) && minLength >= 1 && minLength <= 72
                         ? minLength
                         : 10,

@@ -107,13 +107,25 @@
             </template>
 
             <template #content>
-
-                <div class="status">
-                    <li>В разработке</li>
-                    <Divider />
-
-                    <Tag severity="info" :value="t('common.inDevelopment')" />
-
+                <div v-if="systemStatus" class="status-list">
+                    <div class="status-row">
+                        <span>{{ t('pages.dashboard.uptime') }}</span>
+                        <strong>{{ formatUptime(systemStatus.uptime_seconds) }}</strong>
+                    </div>
+                    <div class="status-row">
+                        <span>{{ t('pages.dashboard.databaseSize') }}</span>
+                        <strong>{{ formatSize(systemStatus.database_size_bytes) }}</strong>
+                    </div>
+                    <div class="status-row">
+                        <span>{{ t('pages.dashboard.appVersion') }}</span>
+                        <strong>{{ systemStatus.app_version }}</strong>
+                    </div>
+                </div>
+                <div v-else-if="systemStatusError" class="status-error">
+                    {{ t('pages.dashboard.statusUnavailable') }}
+                </div>
+                <div v-else class="status-loading">
+                    {{ t('common.loading') }}
                 </div>
 
             </template>
@@ -173,8 +185,11 @@ import { useEndpoints } from "@/composables/useEndpoints";
 import { useConfigurations } from "@/composables/useConfigs";
 import { useDialogsStore } from "@/stores/dialog";
 import { getActivity, type Activity } from "@/api/users";
+import { getSystemStatus, type SystemStatus } from "@/api/system";
 
 const activities = ref<Activity[]>([]);
+const systemStatus = ref<SystemStatus | null>(null);
+const systemStatusError = ref(false);
 const dialogs = useDialogsStore();
 const router = useRouter();
 const { t } = useI18n({
@@ -203,6 +218,35 @@ const {
 
 async function loadActivity() {
     activities.value = await getActivity(10);
+}
+
+async function loadSystemStatus() {
+    try {
+        systemStatus.value = await getSystemStatus();
+    } catch (error) {
+        console.error("Failed to load system status", error);
+        systemStatusError.value = true;
+    }
+}
+
+function formatUptime(totalSeconds: number) {
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+
+    return days > 0
+        ? t('pages.dashboard.uptimeDays', { days, hours, minutes })
+        : t('pages.dashboard.uptimeHours', { hours, minutes });
+}
+
+function formatSize(bytes: number) {
+    if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    if (bytes < 1024 * 1024 * 1024) {
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
 function formatActivityDate(value?: string | null) {
@@ -235,15 +279,40 @@ function getActivityUser(activity: Activity) {
 }
 
 onMounted(async () => {
+    const systemStatusRequest = loadSystemStatus();
     await loadUsers();
     await loadGroups();
     await loadEndpoints();
     await loadConfigurations();
     await loadActivity();
+    await systemStatusRequest;
 });
 </script>
 
 <style scoped>
+
+.status-list {
+    display: flex;
+    flex-direction: column;
+    gap: .9rem;
+}
+
+.status-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+}
+
+.status-row strong {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.status-error,
+.status-loading {
+    color: var(--p-text-muted-color);
+}
 
 .stats-grid {
     display: grid;

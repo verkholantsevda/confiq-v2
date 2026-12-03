@@ -17,6 +17,7 @@ services:
       - .env
     environment:
       - APP_URL
+      - APP_VERSION
       - PASSWORD_MIN_LENGTH
       - DONATE_YOOMONEY_URL
       - DONATE_CLOUDTIP_URL

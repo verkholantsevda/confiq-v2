@@ -12,6 +12,7 @@ import (
 	"confiq/internal/endpoints"
 	"confiq/internal/groups"
 	authmw "confiq/internal/middleware"
+	"confiq/internal/systemstatus"
 	"confiq/internal/users"
 
 	"github.com/go-chi/chi/v5"
@@ -19,7 +20,7 @@ import (
 	"github.com/go-chi/cors"
 )
 
-func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandler *endpoints.Handler, configHandler *configs.Handler, configTypeHandler *configtypes.Handler, authHandler *auth.Handler, auditHandler *audit.Handler, backupHandler *backup.Handler, authMiddleware *authmw.Auth, stepUpHandler *auth.StepUpHandler, stepUpMiddleware func(http.HandlerFunc) http.HandlerFunc) http.Handler {
+func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandler *endpoints.Handler, configHandler *configs.Handler, configTypeHandler *configtypes.Handler, authHandler *auth.Handler, auditHandler *audit.Handler, backupHandler *backup.Handler, systemStatusHandler *systemstatus.Handler, authMiddleware *authmw.Auth, stepUpHandler *auth.StepUpHandler, stepUpMiddleware func(http.HandlerFunc) http.HandlerFunc) http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(chimiddleware.RequestID)
@@ -104,6 +105,7 @@ func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandl
 
 			r.Group(func(r chi.Router) {
 				r.Use(authMiddleware.RequireAdmin)
+				r.Get("/system/status", systemStatusHandler.Status)
 
 				r.Get("/activity", auditHandler.List)
 

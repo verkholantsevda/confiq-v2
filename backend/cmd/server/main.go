@@ -20,11 +20,13 @@ import (
 	"confiq/internal/middleware"
 	"confiq/internal/ratelimit"
 	"confiq/internal/router"
+	"confiq/internal/systemstatus"
 	"confiq/internal/users"
 	"confiq/internal/warp"
 )
 
 func main() {
+	startedAt := time.Now()
 	cfg, err := config.Load()
 	if err != nil {
 		slog.Error("failed to load config", "error", err)
@@ -105,12 +107,13 @@ func main() {
 
 	auditHandler := audit.NewHandler(auditService)
 	backupHandler := backup.NewHandler(backupService)
+	systemStatusHandler := systemstatus.NewHandler(systemstatus.NewService(startedAt, cfg.DatabasePath, cfg.AppVersion))
 
 	authMiddleware := middleware.NewAuth(jwtService, userService)
 	stepUpMiddleware := middleware.RequireStepUp(jwtService)
 
 	// Router
-	r := router.New(userHandler, groupHandler, endpointHandler, configHandler, configTypeHandler, authHandler, auditHandler, backupHandler, authMiddleware, stepUpHandler, stepUpMiddleware)
+	r := router.New(userHandler, groupHandler, endpointHandler, configHandler, configTypeHandler, authHandler, auditHandler, backupHandler, systemStatusHandler, authMiddleware, stepUpHandler, stepUpMiddleware)
 
 	server := &http.Server{
 		Addr:    fmt.Sprintf("%s:%s", cfg.Host, cfg.Port),

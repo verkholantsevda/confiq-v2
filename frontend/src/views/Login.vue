@@ -97,7 +97,7 @@
             </form>
 
             <div class="version">
-                Confiq v0.2
+                Confiq v{{ runtimeConfig.appVersion }}
             </div>
 
         </div>
@@ -106,7 +106,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import { login, me } from "@/api/auth";
@@ -118,9 +118,15 @@ import SelectButton from "primevue/selectbutton";
 import { useThemeStore } from "@/stores/theme";
 import { useLocaleStore } from "@/stores/locale";
 import { useI18n } from "vue-i18n";
+import { loadRuntimeConfig, useRuntimeConfig } from "@/composables/useRuntimeConfig";
 
 const theme = useThemeStore();
 const locale = useLocaleStore();
+const runtimeConfig = useRuntimeConfig();
+
+onMounted(() => {
+    void loadRuntimeConfig();
+});
 
 const { t } = useI18n({
     useScope: "global",

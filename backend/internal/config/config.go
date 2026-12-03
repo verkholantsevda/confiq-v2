@@ -72,7 +72,7 @@ func Load() (*Config, error) {
 
 	cfg := &Config{
 		AppName:           getEnv("APP_NAME", "Confiq"),
-		AppVersion:        getEnv("APP_VERSION", "0.1.0"),
+		AppVersion:        getEnv("APP_VERSION", "0.1.1"),
 		AppEnv:            getEnv("APP_ENV", "development"),
 		AdminUsername:     getEnv("ADMIN_USERNAME", "admin"),
 		AdminPassword:     getEnv("ADMIN_PASSWORD", "change-me-please"),
