@@ -43,6 +43,7 @@
       <Button
         :label="t('dialog.config.create')"
         icon="pi pi-check"
+        :disabled="creating || availableConfigs <= 0"
         @click="submitCreateConfig"
       />
     </template>
@@ -145,6 +146,10 @@ async function submitCreateConfig() {
         visible.value = false;
     } catch (e) {
         console.error(e);
+        if ((e as any)?.response?.status === 409) {
+            alert(t("dialog.config.limit_reached"));
+            return;
+        }
         alert((e as any)?.response?.data ?? 'Ошибка создания конфигурации');
     } finally {
         creating.value = false;

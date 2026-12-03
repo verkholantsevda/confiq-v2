@@ -22,6 +22,7 @@ func TestUngroupedEndpointsAreAccessibleToAllUsers(t *testing.T) {
 	}
 
 	repo := endpoints.NewRepository(db)
+	service := endpoints.NewService(repo, nil)
 	globalEndpoint := &endpoints.Endpoint{Name: "global", Address: "global.example", Port: 443}
 	restrictedEndpoint := &endpoints.Endpoint{Name: "restricted", Address: "restricted.example", Port: 443}
 	if err := repo.Create(globalEndpoint); err != nil {
@@ -71,5 +72,11 @@ func TestUngroupedEndpointsAreAccessibleToAllUsers(t *testing.T) {
 
 	if err := repo.ValidateUserEndpoint(otherUser.ID, restrictedEndpoint.ID); !errors.Is(err, gorm.ErrRecordNotFound) {
 		t.Fatalf("restricted endpoint access error = %v, want record not found", err)
+	}
+	if _, err := service.GetForUser(otherUser.ID, restrictedEndpoint.ID, false); !errors.Is(err, endpoints.ErrEndpointNotFound) {
+		t.Fatalf("GetForUser() error = %v, want endpoint not found", err)
+	}
+	if _, err := service.GetForUser(otherUser.ID, restrictedEndpoint.ID, true); err != nil {
+		t.Fatalf("admin should be allowed to get restricted endpoint: %v", err)
 	}
 }

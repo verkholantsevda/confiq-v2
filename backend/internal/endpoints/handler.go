@@ -63,6 +63,7 @@ func (h *Handler) ListConfigTypes(w http.ResponseWriter, r *http.Request) {
 	configTypes, err := h.service.ListConfigTypes(
 		claims.UserID,
 		uint(endpointID),
+		claims.IsAdmin,
 	)
 	if err != nil {
 		handleError(w, err)
@@ -73,6 +74,12 @@ func (h *Handler) ListConfigTypes(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
+	claims := identity.GetClaims(r)
+	if claims == nil {
+		httpx.Unauthorized(w)
+		return
+	}
+
 	idParam := chi.URLParam(r, "id")
 
 	id, err := strconv.ParseUint(idParam, 10, 64)
@@ -81,7 +88,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	endpoint, err := h.service.GetByID(uint(id))
+	endpoint, err := h.service.GetForUser(claims.UserID, uint(id), claims.IsAdmin)
 	if err != nil {
 		handleError(w, err)
 		return

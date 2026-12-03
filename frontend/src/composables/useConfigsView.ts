@@ -3,9 +3,11 @@
 import { computed } from "vue";
 
 import { useConfigurations } from "@/composables/useConfigs";
+import { useAuthStore } from "@/stores/auth";
 
 export function useConfigsView() {
     const configurationsStore = useConfigurations();
+    const auth = useAuthStore();
     
     async function load() {
         await configurationsStore.loadConfigurations();
@@ -17,8 +19,7 @@ export function useConfigsView() {
 
     const usedConfigs = computed(() => configs.value.length);
 
-    // TODO: replace with the logged-in user's real config limit
-    const configLimit = computed(() => 5);
+    const configLimit = computed(() => auth.user?.config_limit ?? 5);
 
     const availableConfigs = computed(
         () => Math.max(0, configLimit.value - usedConfigs.value),

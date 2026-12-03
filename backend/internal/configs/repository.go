@@ -18,6 +18,25 @@ func (r *Repository) Create(config *Config) error {
 	return r.db.Create(config).Error
 }
 
+func (r *Repository) CountByUser(userID uint) (int64, error) {
+	var count int64
+	err := r.db.Model(&Config{}).Where("user_id = ?", userID).Count(&count).Error
+	return count, err
+}
+
+func (r *Repository) CreateIfBelowLimit(config *Config, limit int) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		var count int64
+		if err := tx.Model(&Config{}).Where("user_id = ?", config.UserID).Count(&count).Error; err != nil {
+			return err
+		}
+		if count >= int64(limit) {
+			return ErrConfigLimitReached
+		}
+		return tx.Create(config).Error
+	})
+}
+
 func (r *Repository) GetByID(id uint) (*Config, error) {
 	var config Config
 

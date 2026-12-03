@@ -239,7 +239,8 @@ export default {
             name: "Name",
             endpoint: "Pick endpoint",
             configtype: "Pick configuration type",
-            create: "Create configuration"
+            create: "Create configuration",
+            limit_reached: "Your account has reached its configuration limit."
         },
         endpoint_configs: {
             count: "{count} of {total}",

@@ -2,6 +2,7 @@ package configs
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -73,8 +74,12 @@ func Create(w http.ResponseWriter, r *http.Request, service *Service) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	config, err := service.Create(claims.UserID, req)
+	config, err := service.Create(claims.UserID, claims.IsAdmin, req)
 	if err != nil {
+		if errors.Is(err, ErrConfigLimitReached) {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}

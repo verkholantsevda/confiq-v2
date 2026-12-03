@@ -26,13 +26,24 @@ func (s *Service) ListForUser(userID uint) ([]Endpoint, error) {
 	return s.repo.ListForUser(userID)
 }
 
-func (s *Service) ListConfigTypes(userID, endpointID uint) ([]configtypes.ConfigType, error) {
-
-	if err := s.repo.ValidateUserEndpoint(userID, endpointID); err != nil {
-		return nil, ErrEndpointNotFound
+func (s *Service) ListConfigTypes(userID, endpointID uint, isAdmin bool) ([]configtypes.ConfigType, error) {
+	if !isAdmin {
+		if err := s.repo.ValidateUserEndpoint(userID, endpointID); err != nil {
+			return nil, ErrEndpointNotFound
+		}
 	}
 
 	return s.repo.ListConfigTypes(endpointID)
+}
+
+func (s *Service) GetForUser(userID, endpointID uint, isAdmin bool) (*Endpoint, error) {
+	if !isAdmin {
+		if err := s.repo.ValidateUserEndpoint(userID, endpointID); err != nil {
+			return nil, ErrEndpointNotFound
+		}
+	}
+
+	return s.repo.GetByID(endpointID)
 }
 
 func (s *Service) GetByID(id uint) (*Endpoint, error) {

@@ -41,10 +41,27 @@ func NewService(
 	}
 }
 
-func (s *Service) Create(actorID uint, req CreateConfigRequest) (*Config, error) {
+func (s *Service) Create(actorID uint, isAdmin bool, req CreateConfigRequest) (*Config, error) {
 	// Проверяем пользователя
-	if _, err := s.users.GetByID(actorID); err != nil {
+	user, err := s.users.GetByID(actorID)
+	if err != nil || user == nil {
 		return nil, users.ErrUserNotFound
+	}
+
+	count, err := s.repo.CountByUser(actorID)
+	if err != nil {
+		return nil, err
+	}
+	if count >= int64(user.ConfigLimit) {
+		return nil, ErrConfigLimitReached
+	}
+
+	// Пользователь может создавать конфигурации только для доступных ему Endpoint.
+	// Проверка выполняется до обращения к WARP API.
+	if !isAdmin {
+		if err := s.endpoints.ValidateUserEndpoint(actorID, req.EndpointID); err != nil {
+			return nil, endpoints.ErrEndpointNotFound
+		}
 	}
 
 	// Проверяем endpoint
@@ -109,8 +126,10 @@ func (s *Service) Create(actorID uint, req CreateConfigRequest) (*Config, error)
 		ConfigContent: configContent,
 	}
 
-	if err := s.repo.Create(config); err != nil {
-		_ = s.generator.DeleteDevice(generated.ID, generated.Token) // если добавим такую обертку
+	if err := s.repo.CreateIfBelowLimit(config, user.ConfigLimit); err != nil {
+		if deleteErr := s.generator.DeleteDevice(generated.ID, generated.Token); deleteErr != nil {
+			slog.Error("failed to clean up WARP device after config save failure", "error", deleteErr)
+		}
 		return nil, err
 	}
 
