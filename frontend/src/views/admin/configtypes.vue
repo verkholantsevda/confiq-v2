@@ -26,20 +26,34 @@
         <Column :header="t('common.actions')" style="width:120px">
             <template #body="{ data }">
                 <Button icon="pi pi-pencil" text rounded @click="editConfigType(data.id)" />
-                <Button icon="pi pi-trash" severity="danger" text rounded />
+                <Button
+                    icon="pi pi-trash"
+                    severity="danger"
+                    text
+                    rounded
+                    @click="openDeleteDialog(data)"
+                />
             </template>
         </Column>
     </EntityTable>
+
+    <ConfigTypeDeleteDialog
+        v-model:visible="showDeleteDialog"
+        :config-type="selectedConfigType"
+        @deleted="loadConfigTypes"
+    />
 </template>
 
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 
-import { onMounted } from "vue";
+import { onMounted, ref } from "vue";
 import Button from "primevue/button";
 import Column from "primevue/column";
 import EntityTable from "@/components/common/EntityTable.vue";
+import ConfigTypeDeleteDialog from "@/components/configtypes/ConfigTypeDeleteDialog.vue";
 import { useConfigTypes } from "@/composables/useConfigTypes";
+import type { ConfigType } from "@/types/configType";
 
 import PageHeader from "@/components/common/PageHeader.vue";
 
@@ -59,6 +73,14 @@ const {
 } = useConfigTypes();
 
 onMounted(loadConfigTypes);
+
+const showDeleteDialog = ref(false);
+const selectedConfigType = ref<ConfigType | null>(null);
+
+function openDeleteDialog(configType: ConfigType) {
+    selectedConfigType.value = configType;
+    showDeleteDialog.value = true;
+}
 
 async function onToggleStatus(configType: any, value: boolean) {
     const previous = configType.is_active;

@@ -173,6 +173,14 @@ func (s *Service) Delete(actorID uint, id uint) error {
 		return ErrDefaultGroupProtected
 	}
 
+	usersCount, err := s.repo.CountUsers(group.ID)
+	if err != nil {
+		return err
+	}
+	if usersCount > 0 {
+		return ErrGroupHasUsers
+	}
+
 	if err := s.repo.Delete(group.ID); err != nil {
 		return err
 	}

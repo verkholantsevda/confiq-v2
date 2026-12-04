@@ -17,6 +17,7 @@ export default {
         created: "Created",
         save: "Save",
         close: "Close",
+        actionFailed: "The action could not be completed. Please try again.",
     },
 
     auth: {
@@ -238,6 +239,16 @@ export default {
             no_users: "No users in group",
             no_endpoints: "No available endpoints",
             message_delete: "Are you sure delete group",
+            delete: "Delete group",
+            delete_confirm: "Are you sure you want to delete group \"{name}\"?",
+            cant_message_delete: "This action cannot be undone.",
+            delete_has_users: "The group still has users. Move them to another group, then try deleting again."
+        },
+        configtypes: {
+            delete: "Delete configuration type",
+            delete_confirm: "Are you sure you want to delete configuration type \"{name}\"?",
+            cant_message_delete: "This action cannot be undone.",
+            delete_has_configs: "There are still configurations with this type. Delete them or change their type, then try deleting again."
         },
         config: {
             name_dialog: "Create new configuration",

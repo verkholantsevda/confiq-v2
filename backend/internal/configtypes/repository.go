@@ -57,5 +57,22 @@ func (r *Repository) Update(configType *ConfigType) error {
 }
 
 func (r *Repository) Delete(id uint) error {
-	return r.db.Delete(&ConfigType{}, id).Error
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("DELETE FROM endpoint_config_types WHERE config_type_id = ?", id).Error; err != nil {
+			return err
+		}
+
+		return tx.Delete(&ConfigType{}, id).Error
+	})
+}
+
+func (r *Repository) CountConfigs(configTypeID uint) (int64, error) {
+	var count int64
+
+	err := r.db.
+		Table("configs").
+		Where("config_type_id = ?", configTypeID).
+		Count(&count).Error
+
+	return count, err
 }

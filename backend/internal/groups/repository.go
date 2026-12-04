@@ -80,5 +80,22 @@ func (r *Repository) Update(group *Group) error {
 }
 
 func (r *Repository) Delete(id uint) error {
-	return r.db.Delete(&Group{}, id).Error
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("DELETE FROM group_endpoints WHERE group_id = ?", id).Error; err != nil {
+			return err
+		}
+
+		return tx.Delete(&Group{}, id).Error
+	})
+}
+
+func (r *Repository) CountUsers(groupID uint) (int64, error) {
+	var count int64
+
+	err := r.db.
+		Table("users").
+		Where("group_id = ?", groupID).
+		Count(&count).Error
+
+	return count, err
 }

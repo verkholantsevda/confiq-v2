@@ -116,6 +116,14 @@ func (s *Service) Delete(actorID uint, id uint) error {
 		return ErrConfigTypeNotFound
 	}
 
+	configsCount, err := s.repo.CountConfigs(configType.ID)
+	if err != nil {
+		return err
+	}
+	if configsCount > 0 {
+		return ErrConfigTypeInUse
+	}
+
 	if err := s.repo.Delete(configType.ID); err != nil {
 		return err
 	}

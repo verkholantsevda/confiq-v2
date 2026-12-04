@@ -1,30 +1,40 @@
 <template>
     <Dialog
-        v-model:visible="visible"
+        :visible="visible"
         modal
-        :header="t('groups.delete')"
+        :header="t('dialog.groups.delete')"
         :style="{ width: '30rem' }"
+        @update:visible="emit('update:visible', $event)"
     >
         <div class="content">
             <i class="pi pi-exclamation-triangle warning-icon" />
 
-            <p>
-                {{ t("groups.deleteConfirm") }}
-            </p>
+            <div class="message">
+                <p>
+                    {{ t("dialog.groups.delete_confirm", { name: group?.name ?? "" }) }}
+                </p>
 
-            <strong>{{ group?.name }}</strong>
+                <small>
+                    {{ t("dialog.groups.cant_message_delete") }}
+                </small>
+            </div>
         </div>
+
+        <p v-if="error" class="error">
+            {{ error }}
+        </p>
 
         <template #footer>
             <Button
                 :label="t('common.cancel')"
                 severity="secondary"
                 outlined
-                @click="close"
+                @click="emit('update:visible', false)"
             />
 
             <Button
                 :label="t('common.delete')"
+                icon="pi pi-trash"
                 severity="danger"
                 :loading="loading"
                 @click="remove"
@@ -35,6 +45,7 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
+import axios from "axios";
 import { useI18n } from "vue-i18n";
 
 import Dialog from "primevue/dialog";
@@ -45,44 +56,39 @@ import type { Group } from "@/types/group";
 
 const { t } = useI18n();
 
+const props = defineProps<{
+    visible: boolean;
+    group: Group | null;
+}>();
+
 const emit = defineEmits<{
+    (e: "update:visible", value: boolean): void;
     (e: "deleted"): void;
 }>();
 
-const visible = ref(false);
 const loading = ref(false);
-
-const group = ref<Group | null>(null);
-
-function open(item: Group) {
-    group.value = item;
-    visible.value = true;
-}
-
-function close() {
-    visible.value = false;
-    group.value = null;
-}
+const error = ref("");
 
 async function remove() {
-    if (!group.value) return;
+    if (!props.group) return;
 
     loading.value = true;
+    error.value = "";
 
     try {
-        await deleteGroup(group.value.id);
+        await deleteGroup(props.group.id);
 
         emit("deleted");
-
-        close();
+        emit("update:visible", false);
+    } catch (e) {
+        error.value =
+            axios.isAxiosError(e) && e.response?.status === 409
+                ? t("dialog.groups.delete_has_users")
+                : t("common.actionFailed");
     } finally {
         loading.value = false;
     }
 }
-
-defineExpose({
-    open,
-});
 </script>
 
 <style scoped>
@@ -93,6 +99,26 @@ defineExpose({
     gap: 1rem;
     text-align: center;
     padding: .5rem 0;
+}
+
+.message {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+}
+
+.message p {
+    margin: 0;
+}
+
+.message small {
+    color: var(--text-color-secondary);
+}
+
+.error {
+    margin: 1rem 0 0;
+    color: var(--p-red-500);
+    text-align: center;
 }
 
 .warning-icon {
