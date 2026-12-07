@@ -19,6 +19,9 @@ type Config struct {
 	Host              string
 	Port              string
 
+	DonateYooMoneyURL string
+	DonateCloudTipURL string
+
 	DatabasePath string
 
 	BackupDir             string
@@ -72,13 +75,16 @@ func Load() (*Config, error) {
 
 	cfg := &Config{
 		AppName:           getEnv("APP_NAME", "Confiq"),
-		AppVersion:        getEnv("APP_VERSION", "0.1.1"),
+		AppVersion:        getEnv("APP_VERSION", "0.1.3"),
 		AppEnv:            getEnv("APP_ENV", "development"),
 		AdminUsername:     getEnv("ADMIN_USERNAME", "admin"),
 		AdminPassword:     getEnv("ADMIN_PASSWORD", "change-me-please"),
 		PasswordMinLength: passwordMinLength,
 		Host:              getEnv("HOST", "0.0.0.0"),
 		Port:              getEnv("PORT", "8080"),
+
+		DonateYooMoneyURL: getEnv("DONATE_YOOMONEY_URL", ""),
+		DonateCloudTipURL: getEnv("DONATE_CLOUDTIP_URL", ""),
 
 		DatabasePath: getEnv("DATABASE_PATH", "data/confiq.db"),
 

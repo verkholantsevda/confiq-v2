@@ -20,6 +20,7 @@ import (
 	"confiq/internal/middleware"
 	"confiq/internal/ratelimit"
 	"confiq/internal/router"
+	"confiq/internal/settings"
 	"confiq/internal/systemstatus"
 	"confiq/internal/users"
 	"confiq/internal/warp"
@@ -108,12 +109,13 @@ func main() {
 	auditHandler := audit.NewHandler(auditService)
 	backupHandler := backup.NewHandler(backupService)
 	systemStatusHandler := systemstatus.NewHandler(systemstatus.NewService(startedAt, cfg.DatabasePath, cfg.AppVersion))
+	settingsHandler := settings.NewHandler(cfg)
 
 	authMiddleware := middleware.NewAuth(jwtService, userService)
 	stepUpMiddleware := middleware.RequireStepUp(jwtService)
 
 	// Router
-	r := router.New(userHandler, groupHandler, endpointHandler, configHandler, configTypeHandler, authHandler, auditHandler, backupHandler, systemStatusHandler, authMiddleware, stepUpHandler, stepUpMiddleware)
+	r := router.New(userHandler, groupHandler, endpointHandler, configHandler, configTypeHandler, authHandler, auditHandler, backupHandler, systemStatusHandler, settingsHandler, authMiddleware, stepUpHandler, stepUpMiddleware)
 
 	server := &http.Server{
 		Addr:    fmt.Sprintf("%s:%s", cfg.Host, cfg.Port),

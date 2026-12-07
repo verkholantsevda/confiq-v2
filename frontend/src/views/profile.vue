@@ -170,7 +170,7 @@
                             />
 
                             <small class="hint">
-                                <label>{{ t("user.profile.password.new_hint", { min: runtimeConfig.passwordMinLength }) }}</label>
+                                <label>{{ t("user.profile.password.new_hint", { min: settings.passwordMinLength }) }}</label>
                             </small>
                         </div>
 
@@ -293,7 +293,7 @@ import {
     normalizeAccent,
 } from "@/themes";
 import { useConfigsView } from "@/composables/useConfigsView";
-import { loadRuntimeConfig, useRuntimeConfig } from "@/composables/useRuntimeConfig";
+import { loadSettings, useSettings } from "@/composables/useSettings";
 
 import { getMe, changePassword as changePasswordApi } from "@/api/me";
 import type { User } from "@/types/user";
@@ -307,7 +307,7 @@ import {
 const auth = useAuthStore();
 const theme = useThemeStore();
 const me = ref<User | null>(null);
-const runtimeConfig = useRuntimeConfig();
+const settings = useSettings();
 const { t } = useI18n({
     useScope:"global"
 });
@@ -412,7 +412,7 @@ const form = reactive({
 const totpUri = computed(() => me.value && totpSecret.value ? `otpauth://totp/Confiq:${encodeURIComponent(me.value.username)}?secret=${totpSecret.value}&issuer=Confiq` : "");
 
 onMounted(async () => {
-    await loadRuntimeConfig();
+    await loadSettings();
     me.value = await getMe();
     await load();
 
@@ -436,15 +436,15 @@ function formatDate(value?: string) {
 
 async function changePassword() {
 
-    await loadRuntimeConfig();
+    await loadSettings();
 
     if (!form.currentPassword) {
         alert("Введите текущий пароль");
         return;
     }
 
-    if (Array.from(form.newPassword).length < runtimeConfig.value.passwordMinLength) {
-        alert(t("user.profile.password.too_short", { min: runtimeConfig.value.passwordMinLength }));
+    if (Array.from(form.newPassword).length < settings.value.passwordMinLength) {
+        alert(t("user.profile.password.too_short", { min: settings.value.passwordMinLength }));
         return;
     }
 

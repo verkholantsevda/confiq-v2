@@ -12,6 +12,7 @@ import (
 	"confiq/internal/endpoints"
 	"confiq/internal/groups"
 	authmw "confiq/internal/middleware"
+	"confiq/internal/settings"
 	"confiq/internal/systemstatus"
 	"confiq/internal/users"
 
@@ -20,7 +21,7 @@ import (
 	"github.com/go-chi/cors"
 )
 
-func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandler *endpoints.Handler, configHandler *configs.Handler, configTypeHandler *configtypes.Handler, authHandler *auth.Handler, auditHandler *audit.Handler, backupHandler *backup.Handler, systemStatusHandler *systemstatus.Handler, authMiddleware *authmw.Auth, stepUpHandler *auth.StepUpHandler, stepUpMiddleware func(http.HandlerFunc) http.HandlerFunc) http.Handler {
+func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandler *endpoints.Handler, configHandler *configs.Handler, configTypeHandler *configtypes.Handler, authHandler *auth.Handler, auditHandler *audit.Handler, backupHandler *backup.Handler, systemStatusHandler *systemstatus.Handler, settingsHandler *settings.Handler, authMiddleware *authmw.Auth, stepUpHandler *auth.StepUpHandler, stepUpMiddleware func(http.HandlerFunc) http.HandlerFunc) http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(chimiddleware.RequestID)
@@ -76,6 +77,8 @@ func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandl
 			r.Use(authMiddleware.Authenticated)
 
 			r.Post("/step-up", stepUpHandler.StepUp)
+
+			r.Get("/settings", settingsHandler.Get)
 
 			r.Route("/me", func(r chi.Router) {
 				r.Get("/", userHandler.Me)

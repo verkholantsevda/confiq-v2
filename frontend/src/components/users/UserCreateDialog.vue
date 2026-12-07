@@ -52,7 +52,7 @@
                     </div>
 
                     <small class="hint">
-                        <label>{{ t("dialog.users.password.description", { min: runtimeConfig.passwordMinLength }) }}</label>
+                        <label>{{ t("dialog.users.password.description", { min: settings.passwordMinLength }) }}</label>
                     </small>
                 </div>
 
@@ -195,7 +195,7 @@ import Card from "primevue/card";
 
 import type { Group } from "@/types/group";
 import { createUser } from "@/api/users";
-import { loadRuntimeConfig, useRuntimeConfig } from "@/composables/useRuntimeConfig";
+import { loadSettings, useSettings } from "@/composables/useSettings";
 
 const { t } = useI18n();
 
@@ -210,7 +210,7 @@ const emit = defineEmits<{
 }>();
 
 const saving = ref(false);
-const runtimeConfig = useRuntimeConfig();
+const settings = useSettings();
 
 const passwordAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?-_";
 
@@ -226,7 +226,7 @@ function randomIndex(max: number) {
 }
 
 function generatePassword() {
-    const length = Math.max(24, runtimeConfig.value.passwordMinLength);
+    const length = Math.max(24, settings.value.passwordMinLength);
     return Array.from({ length }, () => passwordAlphabet[randomIndex(passwordAlphabet.length)]).join("");
 }
 
@@ -252,7 +252,7 @@ watch(
 );
 
 onMounted(async () => {
-    await loadRuntimeConfig();
+    await loadSettings();
     form.password = generatePassword();
     form.group_id ??= defaultGroupID();
 });
@@ -262,10 +262,10 @@ async function create() {
     saving.value = true;
 
     try {
-        await loadRuntimeConfig();
+        await loadSettings();
 
-        if (Array.from(form.password).length < runtimeConfig.value.passwordMinLength) {
-            alert(t("dialog.users.password.too_short", { min: runtimeConfig.value.passwordMinLength }));
+        if (Array.from(form.password).length < settings.value.passwordMinLength) {
+            alert(t("dialog.users.password.too_short", { min: settings.value.passwordMinLength }));
             return;
         }
 

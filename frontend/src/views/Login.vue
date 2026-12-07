@@ -119,6 +119,7 @@ import { useThemeStore } from "@/stores/theme";
 import { useLocaleStore } from "@/stores/locale";
 import { useI18n } from "vue-i18n";
 import { loadRuntimeConfig, useRuntimeConfig } from "@/composables/useRuntimeConfig";
+import { loadSettings } from "@/composables/useSettings";
 
 const theme = useThemeStore();
 const locale = useLocaleStore();
@@ -173,6 +174,7 @@ async function onLogin() {
 
         const user = await me();
         auth.setUser(user);
+        await loadSettings();
 
         if (user.is_admin) {
             await router.push("/admin");

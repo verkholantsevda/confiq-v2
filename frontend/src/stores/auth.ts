@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { me } from "@/api/auth";
+import { loadSettings, resetSettings } from "@/composables/useSettings";
 
 export interface User {
     id: number;
@@ -44,6 +45,7 @@ export const useAuthStore = defineStore("auth", {
             try {
                 const user = await me();
                 this.setUser(user);
+                await loadSettings();
             } catch {
                 this.logout();
             } finally {
@@ -57,6 +59,7 @@ export const useAuthStore = defineStore("auth", {
             this.initialized = true;
             localStorage.removeItem("token");
             localStorage.removeItem("user");
+            resetSettings();
         },
     },
 });
