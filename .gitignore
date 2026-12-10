@@ -4,6 +4,6 @@ backups/
 .env
 AGENTS.md
 FEATURE.md
-SECURITY.md
+app_sec.md
 .DS_Store
 LOCAL_REVIEW_NOTES.md
