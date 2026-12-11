@@ -2,7 +2,7 @@ services:
   backend:
     env_file:
       - .env
-    image: dverkholantsev/confiq-v2-backend
+    image: dverkholantsev/confiq-v2-backend:${APP_VERSION_BACKEND}
     container_name: confiq-backend
     restart: unless-stopped
     expose:
@@ -12,7 +12,7 @@ services:
       - ./backups:/app/backups
 
   frontend:
-    image: dverkholantsev/confiq-v2-frontend
+    image: dverkholantsev/confiq-v2-frontend:${APP_VERSION_FRONTEND}
     environment:
       - APP_URL
       - APP_VERSION
