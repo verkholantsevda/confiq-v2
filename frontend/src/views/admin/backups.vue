@@ -210,8 +210,8 @@ import {
     downloadBackup,
     restoreBackup,
     restoreFromBackup,
-    stepUp,
 } from "@/api/backups";
+import { stepUp } from "@/api/stepUp";
 import { getTOTPStatus } from "@/api/totp";
 
 const { t } = useI18n({ useScope: "global" });

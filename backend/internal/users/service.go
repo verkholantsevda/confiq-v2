@@ -364,85 +364,80 @@ func (s *Service) CreateTOTP(id uint) (string, error) {
 		return "", err
 	}
 
+	s.logTOTP(id, "totp.setup", "Создан секрет TOTP")
+
 	return secret, nil
 }
 
-func (s *Service) ConfirmTOTP(id uint, code string) error {
+// ConfirmTOTP enables TOTP after the user proves they can generate codes.
+// It bumps token_version so other sessions cannot keep using a session that
+// existed before the security setting changed; the caller must re-issue the
+// current session token.
+func (s *Service) ConfirmTOTP(id uint, code string) (*User, error) {
 
 	user, err := s.repo.GetByID(id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	if user == nil {
-		return errors.New("user not found")
+		return nil, errors.New("user not found")
 	}
 
 	if user.TotpSecret == "" {
-		return errors.New("totp not initialized")
+		return nil, errors.New("totp not initialized")
 	}
 
 	if !totp.Validate(user.TotpSecret, code) {
-		return errors.New("invalid totp code")
+		return nil, errors.New("invalid totp code")
 	}
 
 	user.TotpEnabled = true
-
-	return s.repo.Update(user)
-}
-
-func (s *Service) EnableTOTP(id uint) (string, error) {
-
-	user, err := s.repo.GetByID(id)
-	if err != nil {
-		return "", err
-	}
-
-	if user == nil {
-		return "", errors.New("user not found")
-	}
-
-	if !s.CanUseTOTP(user) {
-		if user.IsAdmin {
-			return "", ErrTOTPDisabledForAdmin
-		}
-		return "", ErrTOTPDisabledForUser
-	}
-
-	if user.TotpEnabled {
-		return "", errors.New("totp already enabled")
-	}
-
-	secret, err := totp.GenerateSecret()
-	if err != nil {
-		return "", err
-	}
-
-	user.TotpSecret = secret
-	user.TotpEnabled = true
+	user.TokenVersion++
 
 	if err := s.repo.Update(user); err != nil {
-		return "", err
+		return nil, err
 	}
 
-	return secret, nil
+	s.logTOTP(id, "totp.enabled", "Включена двухфакторная аутентификация")
+
+	return user, nil
 }
 
-func (s *Service) DisableTOTP(id uint) error {
+// DisableTOTP removes TOTP and revokes all other sessions, mirroring
+// ConfirmTOTP. The route is additionally guarded by step-up.
+func (s *Service) DisableTOTP(id uint) (*User, error) {
 
 	user, err := s.repo.GetByID(id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	if user == nil {
-		return errors.New("user not found")
+		return nil, errors.New("user not found")
 	}
 
 	user.TotpSecret = ""
 	user.TotpEnabled = false
+	user.TokenVersion++
 
-	return s.repo.Update(user)
+	if err := s.repo.Update(user); err != nil {
+		return nil, err
+	}
+
+	s.logTOTP(id, "totp.disabled", "Отключена двухфакторная аутентификация")
+
+	return user, nil
+}
+
+func (s *Service) logTOTP(id uint, action, message string) {
+	if s.audit == nil {
+		return
+	}
+
+	if err := s.audit.Log(&id, action, "user", &id, message); err != nil {
+		slog.Error("failed to write totp audit log", "error", err)
+	}
 }
 
 type TOTPStatus struct {

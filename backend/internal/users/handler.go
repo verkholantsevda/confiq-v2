@@ -10,13 +10,22 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-type Handler struct {
-	service *Service
+// TokenIssuer lets the handler refresh the current session after a security
+// change bumps token_version. Defined here to avoid importing auth (which
+// imports users).
+type TokenIssuer interface {
+	GenerateToken(userID uint, username string, isAdmin bool, tokenVersion uint) (string, error)
 }
 
-func NewHandler(service *Service) *Handler {
+type Handler struct {
+	service *Service
+	tokens  TokenIssuer
+}
+
+func NewHandler(service *Service, tokens TokenIssuer) *Handler {
 	return &Handler{
 		service: service,
+		tokens:  tokens,
 	}
 }
 
@@ -193,11 +202,12 @@ func (h *Handler) EnableTOTP(w http.ResponseWriter, r *http.Request) {
 		httpx.BadRequest(w, httpx.ErrInvalidJSON)
 		return
 	}
-	err := h.service.ConfirmTOTP(claims.UserID, req.Code)
+	user, err := h.service.ConfirmTOTP(claims.UserID, req.Code)
 	if err != nil {
 		handleError(w, err)
 		return
 	}
+	h.issueRefreshedToken(w, user)
 	httpx.NoContent(w)
 }
 
@@ -207,12 +217,33 @@ func (h *Handler) DisableTOTP(w http.ResponseWriter, r *http.Request) {
 		httpx.Unauthorized(w)
 		return
 	}
-	err := h.service.DisableTOTP(claims.UserID)
+	user, err := h.service.DisableTOTP(claims.UserID)
 	if err != nil {
 		handleError(w, err)
 		return
 	}
+	h.issueRefreshedToken(w, user)
 	httpx.NoContent(w)
+}
+
+// issueRefreshedToken keeps the current session alive after token_version was
+// bumped: the old access token is now stale, so return a fresh one.
+func (h *Handler) issueRefreshedToken(w http.ResponseWriter, user *User) {
+	if h.tokens == nil || user == nil {
+		return
+	}
+
+	token, err := h.tokens.GenerateToken(
+		user.ID,
+		user.Username,
+		user.IsAdmin,
+		user.TokenVersion,
+	)
+	if err != nil {
+		return
+	}
+
+	w.Header().Set("X-Refresh-Token", token)
 }
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {

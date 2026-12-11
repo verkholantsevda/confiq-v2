@@ -267,6 +267,67 @@
 
         </div>
     </div>
+
+    <Dialog
+        v-model:visible="showStepUpDialog"
+        modal
+        header="Подтверждение действия"
+        :style="{ width: '460px' }"
+    >
+        <p>
+            Подтвердите изменение настроек двухфакторной аутентификации повторным вводом пароля{{ stepUpShowTotp ? " и кода из приложения" : "" }}.
+        </p>
+
+        <div class="step-up-form">
+            <div class="field">
+                <label>{{ t("auth.username") }}</label>
+                <InputText
+                    v-model="stepUpForm.username"
+                    type="text"
+                    autocomplete="username"
+                    fluid
+                />
+            </div>
+            <div class="field">
+                <label>{{ t("auth.password") }}</label>
+                <InputText
+                    v-model="stepUpForm.password"
+                    type="password"
+                    autocomplete="current-password"
+                    fluid
+                />
+            </div>
+            <div
+                v-if="stepUpShowTotp"
+                class="field"
+            >
+                <label>{{ t("auth.totp") }}</label>
+                <InputText
+                    v-model="stepUpForm.totpCode"
+                    type="text"
+                    maxlength="6"
+                    autocomplete="one-time-code"
+                    placeholder="123456"
+                    fluid
+                />
+            </div>
+            <p v-if="stepUpError" class="error">{{ stepUpError }}</p>
+        </div>
+
+        <template #footer>
+            <Button
+                :label="t('common.cancel')"
+                severity="secondary"
+                @click="showStepUpDialog = false"
+            />
+            <Button
+                :label="t('common.confirm')"
+                severity="primary"
+                :loading="stepUpLoading"
+                @click="doTOTPStepUp"
+            />
+        </template>
+    </Dialog>
 </template>
 
 <script setup lang="ts">
@@ -274,6 +335,7 @@ import { reactive, ref, onMounted, onUnmounted, computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import Card from "primevue/card";
 import ColorPicker from "primevue/colorpicker";
+import Dialog from "primevue/dialog";
 import Divider from "primevue/divider";
 import Button from "primevue/button";
 import Password from "primevue/password";
@@ -303,6 +365,7 @@ import {
     enableTOTP,
     disableTOTP,
 } from "@/api/totp";
+import { stepUp } from "@/api/stepUp";
 
 const auth = useAuthStore();
 const theme = useThemeStore();
@@ -403,6 +466,17 @@ const totpSecret = ref("");
 const totpCode = ref("");
 const totpLoading = ref(false);
 
+const showStepUpDialog = ref(false);
+const stepUpShowTotp = ref(false);
+const stepUpAction = ref<"enable" | "disable">("enable");
+const stepUpLoading = ref(false);
+const stepUpError = ref("");
+const stepUpForm = ref({
+    username: "",
+    password: "",
+    totpCode: "",
+});
+
 const form = reactive({
     currentPassword: "",
     newPassword: "",
@@ -488,47 +562,70 @@ async function setupTwoFactor() {
 }
 
 
-async function confirmTwoFactor() {
+function confirmTwoFactor() {
 
     if (!totpCode.value) {
         alert("Введите код");
         return;
     }
 
-    totpLoading.value = true;
-
-    try {
-
-        await enableTOTP(totpCode.value);
-
-        totpEnabled.value = true;
-        totpSecret.value = "";
-        totpCode.value = "";
-
-        alert("2FA включена");
-
-    } catch (e) {
-        console.error(e);
-        alert("Неверный код");
-    } finally {
-        totpLoading.value = false;
-    }
+    openTOTPStepUp("enable");
 }
 
+function removeTwoFactor() {
+    openTOTPStepUp("disable");
+}
 
-async function removeTwoFactor() {
+function openTOTPStepUp(action: "enable" | "disable") {
+    stepUpAction.value = action;
+    stepUpShowTotp.value = totpEnabled.value;
+    stepUpForm.value = {
+        username: me.value?.username ?? auth.user?.username ?? "",
+        password: "",
+        totpCode: "",
+    };
+    stepUpError.value = "";
+    showStepUpDialog.value = true;
+}
+
+async function doTOTPStepUp() {
+    stepUpLoading.value = true;
+    stepUpError.value = "";
 
     try {
+        await stepUp({
+            username: stepUpForm.value.username,
+            password: stepUpForm.value.password,
+            totp_code: stepUpForm.value.totpCode,
+        });
+    } catch {
+        stepUpError.value = "Неверный пароль или код";
+        stepUpLoading.value = false;
+        return;
+    }
 
-        await disableTOTP();
+    try {
+        if (stepUpAction.value === "enable") {
+            await enableTOTP(totpCode.value);
 
-        totpEnabled.value = false;
+            totpEnabled.value = true;
+            totpSecret.value = "";
+            totpCode.value = "";
 
-        alert("2FA отключена");
+            alert("2FA включена");
+        } else {
+            await disableTOTP();
 
-    } catch (e) {
-        console.error(e);
-        alert("Не удалось отключить 2FA");
+            totpEnabled.value = false;
+
+            alert("2FA отключена");
+        }
+
+        showStepUpDialog.value = false;
+    } catch {
+        stepUpError.value = "Неверный код или истекло подтверждение. Попробуйте ещё раз.";
+    } finally {
+        stepUpLoading.value = false;
     }
 }
 </script>
@@ -568,6 +665,17 @@ async function removeTwoFactor() {
     display: flex;
     flex-direction: column;
     gap: .45rem;
+}
+
+.step-up-form {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.step-up-form .error {
+    margin: 0;
+    color: var(--p-red-500);
 }
 
 .accent-swatches {

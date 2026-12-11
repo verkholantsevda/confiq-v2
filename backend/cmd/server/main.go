@@ -98,7 +98,7 @@ func main() {
 	loginGuard := ratelimit.NewLoginGuard()
 
 	// Handlers
-	userHandler := users.NewHandler(userService)
+	userHandler := users.NewHandler(userService, jwtService)
 	groupHandler := groups.NewHandler(groupService)
 	endpointHandler := endpoints.NewHandler(endpointService)
 	configTypeHandler := configtypes.NewHandler(configTypeService)

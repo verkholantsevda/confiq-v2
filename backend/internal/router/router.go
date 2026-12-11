@@ -56,6 +56,7 @@ func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandl
 
 		ExposedHeaders: []string{
 			"Link",
+			"X-Refresh-Token",
 		},
 
 		AllowCredentials: true,
@@ -86,9 +87,11 @@ func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandl
 			})
 			r.Route("/totp", func(r chi.Router) {
 				r.Get("/status", userHandler.TOTPStatus)
+				// setup only stores a pending secret and cannot enable TOTP,
+				// so it does not require step-up.
 				r.Post("/setup", userHandler.SetupTOTP)
-				r.Post("/enable", userHandler.EnableTOTP)
-				r.Delete("/", userHandler.DisableTOTP)
+				r.Post("/enable", stepUpMiddleware(userHandler.EnableTOTP))
+				r.Delete("/", stepUpMiddleware(userHandler.DisableTOTP))
 			})
 			r.Route("/configs", func(r chi.Router) {
 				r.Get("/", configHandler.List)
