@@ -58,7 +58,10 @@ export async function restoreFromBackup(name: string) {
 export async function downloadBackup(name: string) {
     const response = await api.get<Blob>(
         `/backups/${encodeURIComponent(name)}/download`,
-        { responseType: "blob" },
+        {
+            responseType: "blob",
+            headers: stepUpHeaders(),
+        },
     );
 
     const url = URL.createObjectURL(response.data);

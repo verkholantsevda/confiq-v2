@@ -118,7 +118,7 @@ func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandl
 				r.Route("/backups", func(r chi.Router) {
 					r.Get("/", backupHandler.List)
 					r.Post("/", backupHandler.Create)
-					r.Get("/{name}/download", backupHandler.Download)
+					r.Get("/{name}/download", stepUpMiddleware(backupHandler.Download))
 					r.Post("/{name}/restore", stepUpMiddleware(backupHandler.RestoreExisting))
 					r.Delete("/{name}", stepUpMiddleware(backupHandler.Delete))
 					r.Post("/restore", stepUpMiddleware(backupHandler.Restore))

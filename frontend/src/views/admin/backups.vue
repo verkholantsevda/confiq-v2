@@ -83,7 +83,9 @@
         <p>
             {{ pendingAction === "delete"
                 ? t("pages.backups.stepUpDelete")
-                : t("pages.backups.stepUpRestore") }}
+                : pendingAction === "restore"
+                    ? t("pages.backups.stepUpRestore")
+                    : t("pages.backups.stepUpDownload") }}
         </p>
         <div class="step-up-form">
             <div class="field">
@@ -265,7 +267,8 @@ function formatSize(bytes: number) {
 }
 
 function download(name: string) {
-    void downloadBackup(name);
+    pendingName.value = name;
+    openStepUp("download");
 }
 
 function openStepUp(action: string) {
@@ -328,19 +331,37 @@ async function doStepUp() {
             password: stepUpForm.value.password,
             totp_code: stepUpForm.value.totpCode,
         });
-
-        if (pendingAction.value === "delete") {
-            showDeleteDialog.value = true;
-        } else {
-            showRestoreDialog.value = true;
-        }
-
-        showStepUpDialog.value = false;
     } catch {
         stepUpError.value = t("pages.backups.stepUpFailed");
-    } finally {
         stepUpLoading.value = false;
+        return;
     }
+
+    if (pendingAction.value === "download") {
+        try {
+            if (pendingName.value) {
+                await downloadBackup(pendingName.value);
+            }
+
+            showStepUpDialog.value = false;
+        } catch {
+            stepUpError.value = t("pages.backups.downloadFailed");
+        } finally {
+            pendingName.value = null;
+            stepUpLoading.value = false;
+        }
+
+        return;
+    }
+
+    if (pendingAction.value === "delete") {
+        showDeleteDialog.value = true;
+    } else {
+        showRestoreDialog.value = true;
+    }
+
+    showStepUpDialog.value = false;
+    stepUpLoading.value = false;
 }
 
 async function doRestore() {
