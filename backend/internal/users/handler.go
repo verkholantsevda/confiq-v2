@@ -125,6 +125,21 @@ type enableTOTPRequest struct {
 	Code string `json:"code"`
 }
 
+func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
+	claims := identity.GetClaims(r)
+	if claims == nil {
+		httpx.Unauthorized(w)
+		return
+	}
+
+	if err := h.service.Logout(claims.UserID); err != nil {
+		handleError(w, err)
+		return
+	}
+
+	httpx.NoContent(w)
+}
+
 func (h *Handler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 
 	claims := identity.GetClaims(r)

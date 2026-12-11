@@ -24,3 +24,7 @@ export async function me() {
     const response = await client.get<MeResponse>("/me");
     return response.data;
 }
+
+export async function logout() {
+    await client.post("/logout");
+}

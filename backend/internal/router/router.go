@@ -78,6 +78,7 @@ func New(userHandler *users.Handler, groupHandler *groups.Handler, endpointHandl
 			r.Use(authMiddleware.Authenticated)
 
 			r.Post("/step-up", stepUpHandler.StepUp)
+			r.Post("/logout", userHandler.Logout)
 
 			r.Get("/settings", settingsHandler.Get)
 

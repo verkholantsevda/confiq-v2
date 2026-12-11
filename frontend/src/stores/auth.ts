@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
-import { me } from "@/api/auth";
+import { me, logout as logoutApi } from "@/api/auth";
+import { resetStepUpToken } from "@/api/stepUp";
 import { loadSettings, resetSettings } from "@/composables/useSettings";
 
 export interface User {
@@ -47,18 +48,31 @@ export const useAuthStore = defineStore("auth", {
                 this.setUser(user);
                 await loadSettings();
             } catch {
-                this.logout();
+                // A failed restore (expired token, network error) must not
+                // revoke sessions on the server.
+                this.clearSession();
             } finally {
                 this.initialized = true;
             }
         },
 
-        logout() {
+        async logout() {
+            try {
+                await logoutApi();
+            } catch {
+                // The token may already be invalid; local state is cleared anyway.
+            } finally {
+                this.clearSession();
+            }
+        },
+
+        clearSession() {
             this.token = "";
             this.user = null;
             this.initialized = true;
             localStorage.removeItem("token");
             localStorage.removeItem("user");
+            resetStepUpToken();
             resetSettings();
         },
     },

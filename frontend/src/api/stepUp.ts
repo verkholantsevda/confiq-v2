@@ -36,3 +36,7 @@ export function takeStepUpToken() {
 export function stepUpHeaders() {
     return { "X-Step-Up-Token": takeStepUpToken() };
 }
+
+export function resetStepUpToken() {
+    stepUpToken = null;
+}

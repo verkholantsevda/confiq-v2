@@ -119,8 +119,8 @@ function openProfile() {
     router.push(auth.isAdmin ? "/admin/profile" : "/user/profile");
 }
 
-function logout() {
-    auth.logout();
+async function logout() {
+    await auth.logout();
     router.push("/login");
 }
 

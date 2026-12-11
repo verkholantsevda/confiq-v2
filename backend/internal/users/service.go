@@ -323,6 +323,36 @@ func (s *Service) ChangePassword(actorID uint, id uint, currentPassword, newPass
 
 }
 
+// Logout revokes every session of the user by bumping token_version.
+func (s *Service) Logout(id uint) error {
+	user, err := s.repo.GetByID(id)
+	if err != nil {
+		return err
+	}
+
+	if user == nil {
+		return errors.New("user not found")
+	}
+
+	user.TokenVersion++
+
+	if err := s.repo.Update(user); err != nil {
+		return err
+	}
+
+	if err := s.audit.Log(
+		&id,
+		"auth.logout",
+		"user",
+		&id,
+		"Выполнен выход пользователя "+user.Username,
+	); err != nil {
+		slog.Error("failed to write audit log", "error", err)
+	}
+
+	return nil
+}
+
 func (s *Service) CanUseTOTP(user *User) bool {
 	if user.IsAdmin {
 		return s.otpAdmin
