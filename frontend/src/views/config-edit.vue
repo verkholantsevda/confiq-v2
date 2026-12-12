@@ -304,7 +304,7 @@
 
             <div
                 class="instructions-html"
-                v-html="config?.config_type?.usage_instructions"
+                v-html="safeInstructions"
             />
 
         </template>
@@ -332,6 +332,7 @@ import type { Configuration } from "@/types/config";
 
 import { useConfigurations } from "@/composables/useConfigs";
 import { useDonate } from "@/composables/useDonate";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 const copied = ref(false);
 const { t } = useI18n({
     useScope: "global",
@@ -343,6 +344,10 @@ const {
 } = useConfigurations();
 
 const config = ref<Configuration | null>(null);
+
+const safeInstructions = computed(() =>
+    sanitizeHtml(config.value?.config_type?.usage_instructions),
+);
 
 
 const route = useRoute();
